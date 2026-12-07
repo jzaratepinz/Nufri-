@@ -1,0 +1,153 @@
+/* Dashboard arrangement and green palette. Existing feature IDs are stable. */
+:root{
+  --ink:#172d24;--muted:#476056;--line:#d5e1d7;--paper:#f1f5ef;--white:#fff;
+  --accent:#1a6449;--blue:#dcebe0;--blue-dark:#92b7a5;--shadow:0 5px 20px #1232290c;
+  --n-brand:#123229;--n-sub:#d9e9df;--n-chip:#dbeaaf;
+  --n-net:#e2efdc;--n-net-line:#bfd5b5;--n-empty:#f8faf7;
+  --n-done:#e6f1e1;--n-done-line:#a8c4a1;--n-rest:#ebefeb;--n-rest-line:#c4cec4;
+  --n-focus:#217657;--n-button:#fff;--n-button-hover:#eaf4ea;
+}
+.nufri-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+body>header{position:relative;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;padding:11px max(12px,calc((100vw - 1240px)/2));background:var(--n-brand);color:white}
+body>header .nufri-brand{width:auto;min-width:0;padding:0;display:flex;align-items:center;gap:9px}
+.nufri-brand-mark{display:grid;place-items:center;flex:0 0 36px;height:36px;border-radius:10px;background:var(--n-chip);color:#173b2c;font-weight:850}
+.nufri-brand b{font-weight:760;display:block;line-height:1.17}
+body>header .nufri-brand p{margin:3px 0 0;color:var(--n-sub);font-size:11px;line-height:1.2}
+body>header .actions{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:7px;width:auto;flex:none}
+body>header .profile-menu{position:relative;inset:auto;z-index:5}
+.profile-menu>summary{border-color:#688575;background:#234738}
+.profile-menu>summary:hover,.profile-menu[open]>summary{background:#315c46}
+body>header .data-menu>summary{min-width:0;min-height:44px;width:auto;gap:6px;padding:6px 9px;font-size:14px}
+body>header .data-menu-panel{left:auto;right:0}
+.nufri-dashboard{width:100%;max-width:1280px;margin:21px auto 36px;padding:0 20px}
+.nufri-hero{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:16px}
+.nufri-hero h1{margin:2px 0;font-size:clamp(27px,4vw,42px);letter-spacing:-.045em;line-height:1.13;overflow-wrap:anywhere}
+.nufri-hero p{margin:4px 0 0;color:var(--muted);font-size:14px}
+.nufri-eyebrow{color:var(--accent);font-size:11px;letter-spacing:.12em;font-weight:850}
+.nufri-status{display:flex;align-items:center;flex-wrap:wrap;gap:4px 9px}
+.nufri-status>.status{min-height:0}.nufri-status>.status:empty,#syncControls:empty{display:none}
+#syncControls{max-width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:7px;overflow-wrap:anywhere}
+.nufri-dashboard button:not(.calendar-day),.nufri-dashboard select,.nufri-dashboard input:not([type=checkbox]):not([type=radio]),.data-menu-panel button,.profile-popover button,.profile-popover input:not([type=checkbox]){min-height:44px}
+.nufri-dashboard button:not(.primary):not(.calendar-day){background:var(--n-button);color:var(--ink);border-color:var(--line)}
+.nufri-dashboard button:not(.primary):not(.calendar-day):hover{background:var(--n-button-hover)}
+.nufri-dashboard button.primary{background:var(--accent);border-color:var(--accent);color:white}
+.nufri-dashboard :is(button,select,input,textarea,summary):focus-visible,body>header :is(button,summary):focus-visible{outline:3px solid var(--n-focus);outline-offset:2px}
+.nufri-dashboard .cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin-bottom:15px}
+.nufri-dashboard .card{background:var(--white);min-width:0;min-height:0;padding:11px 14px}
+.nufri-dashboard .card .value{font-size:clamp(17px,2.1vw,27px);line-height:1.16;margin:4px 0;overflow-wrap:anywhere}
+.nufri-dashboard .cards .card:last-child{grid-column:auto;background:var(--n-net);border-color:var(--n-net-line)}
+.nufri-layout{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(275px,1fr);align-items:start;gap:15px}
+.nufri-side{display:grid;gap:15px;min-width:0}
+.nufri-layout .panel{min-width:0;background:var(--white);border-color:var(--line)}
+.nufri-layout .panel-head{display:flex;flex-wrap:wrap;flex-direction:row;align-items:flex-start;padding:12px 14px;gap:5px}
+.nufri-layout .panel-head>div{width:auto;min-width:0}
+.nufri-work-head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:7px;padding:11px 13px;border-bottom:1px solid var(--line)}
+.nufri-work-head h2{align-self:center;margin:0;font-size:19px}
+.nufri-work-head .calendar-month-nav{display:grid;grid-template-columns:44px minmax(68px,105px) minmax(63px,76px) 44px;gap:4px;width:auto;padding:0;border:0;background:transparent}
+.nufri-work-head .calendar-month-nav .field{font-size:11px;gap:1px}
+.nufri-work-head .calendar-month-nav .field select{padding:4px 3px;min-width:0;font-size:14px;background:var(--n-button);color:var(--ink)}
+.nufri-work-head .view-toggle{gap:4px;padding:0;border:0}
+.nufri-work-head .view-toggle button{padding:4px 8px;font-size:13px}
+.nufri-jornada .calendar-view{gap:5px;padding:8px 12px}
+.nufri-jornada .calendar-day{min-height:58px;padding:6px;border-color:var(--line);background:var(--n-empty);color:var(--ink)}
+.nufri-jornada .calendar-day.has-hours{background:var(--n-done);border-color:var(--n-done-line)}
+.nufri-jornada .calendar-day:not(.has-hours).sunday{background:repeating-linear-gradient(135deg,var(--n-empty),var(--n-empty) 5px,var(--n-rest) 5px,var(--n-rest) 7px);border-color:var(--n-rest-line)}
+.nufri-jornada .calendar-day :is(.calendar-day-detail),.nufri-jornada .calendar-day.sunday .calendar-day-detail{color:var(--muted)}
+.nufri-legend{display:flex;flex-wrap:wrap;gap:4px 12px;padding:2px 13px 8px;color:var(--muted);font-size:12px}
+.nufri-legend span::before{display:inline-block;width:8px;height:8px;margin-right:4px;border:1px solid var(--line);border-radius:3px;background:var(--n-empty);content:""}
+.nufri-legend span:first-child::before{background:var(--n-done);border-color:var(--n-done-line)}
+.nufri-legend span:last-child::before{background:var(--n-rest);border-color:var(--n-rest-line)}
+.nufri-layout .hint{padding:9px 13px;background:var(--n-empty);color:var(--muted);font-size:12px}
+.nufri-layout .nufri-expense .expense-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:11px 14px}
+.nufri-expense .expense-form>*{width:100%;min-width:0}
+.nufri-expense .expense-form select,.nufri-expense .expense-form input{width:100%;min-width:0;padding:4px 6px;background:var(--n-button);color:var(--ink)}
+.nufri-expense .expense-form :is(.description,button){grid-column:1/-1}
+.nufri-expense .expense-total{color:var(--accent);font-size:14px}
+.nufri-expense .nufri-expense-table{display:block;min-width:0}
+.nufri-expense-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.nufri-expense-table tbody{display:grid;gap:0;padding:0 13px}
+.nufri-expense-table tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1px 5px;padding:7px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;box-shadow:none}
+.nufri-expense-table td{display:block;min-width:0;padding:0!important;border:0!important;overflow-wrap:anywhere}
+.nufri-expense-table td::before{content:none}
+.nufri-expense-table td:first-child{font-weight:750}
+.nufri-expense-table td:nth-child(2){color:var(--muted);font-size:13px}
+.nufri-expense-table tr td:nth-child(3){text-align:end}
+.nufri-expense-table tr td:last-child{grid-column:2;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
+.nufri-expense-table tr td[colspan]{grid-column:1/-1;justify-content:flex-start}
+.nufri-expense-table td button{margin:0;padding:3px 6px;font-size:13px}
+.nufri-rate .ratebox{width:100%;max-width:none;grid-template-columns:minmax(0,1fr);align-items:center;padding:11px 14px;background:transparent;border:0;border-radius:0}
+.nufri-rate .ratebox :is(#rateDate,#rateSource,#rateError,.rate-hour-field){grid-column:1;max-width:none}
+.nufri-rate #rateValue{white-space:normal;overflow-wrap:anywhere}
+.nufri-rate .rate-hour-field{display:grid;grid-template-columns:minmax(0,1fr) minmax(73px,103px);min-width:0;white-space:normal}
+.nufri-rate .rate-hour-field input{width:100%;min-width:0;background:var(--n-button);color:var(--ink)}
+.nufri-rate #rateError:empty,.nufri-rate #rateDate:empty{display:none}
+.nufri-layout #listView table{min-width:0}
+.nufri-layout #listView td,.nufri-layout #listView th{overflow-wrap:anywhere}
+.day-dialog{max-height:calc(100dvh - 20px);overflow:auto}
+.day-dialog :is(button,input:not([type=checkbox])){min-height:44px}
+.day-time-fields .field input{font-size:16px}
+.nufri-dashboard .legal>summary{min-height:44px}
+.nufri-dashboard .legal{border-left-color:var(--accent)}
+.nufri-dashboard .footer{display:grid;gap:5px;margin-top:14px;color:var(--muted);font-size:12px}
+.toast{z-index:60;overflow-wrap:anywhere}
+@media(max-width:830px){
+  .nufri-dashboard{padding:0 12px}
+  .nufri-layout{grid-template-columns:minmax(0,1fr)}
+  .nufri-side{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+}
+@media(max-width:560px){
+  body>header .data-menu-panel{position:fixed;top:62px;left:auto;right:10px;width:min(300px,calc(100vw - 20px));max-height:calc(100dvh - 70px);overflow:auto}
+  .nufri-dashboard{margin-top:11px;padding:0 9px}
+  .nufri-hero{align-items:stretch;flex-direction:column;gap:7px;margin-bottom:10px}
+  .nufri-hero p{font-size:12px}
+  .nufri-dashboard .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:10px}
+  .nufri-dashboard .card{padding:7px 9px}
+  .nufri-dashboard .card .label,.nufri-dashboard .card .sub{font-size:11px}
+  .nufri-layout,.nufri-side{grid-template-columns:minmax(0,1fr);gap:10px}
+  .nufri-work-head{padding:7px 8px;gap:4px}
+  .nufri-work-head h2{width:100%;font-size:17px}
+  .nufri-work-head .calendar-month-nav{grid-template-columns:44px minmax(0,1fr) minmax(60px,75px) 44px;width:100%}
+  .nufri-work-head .view-toggle{width:100%}
+  .nufri-work-head .view-toggle button{flex:1 1 0}
+  .nufri-jornada .calendar-view{padding:5px 6px;gap:2px}
+  .nufri-jornada .calendar-day,.nufri-jornada .calendar-day.has-hours{min-height:44px;padding:4px 1px}
+  .nufri-jornada .calendar-day.has-hours .calendar-day-detail{font-size:9px;white-space:normal;overflow-wrap:anywhere;line-height:1}
+  .nufri-jornada .calendar-week-total{padding:1px 3px}
+  .nufri-layout #listView td label,.nufri-layout #listView td input{min-width:0}
+  .nufri-layout #listView :is(input,select),.nufri-expense .expense-form :is(input,select),.nufri-rate input{font-size:16px}
+  .day-dialog-actions button{padding:5px}
+}
+@media(prefers-color-scheme:dark){
+  :root{--ink:#e5f0e7;--muted:#b0c7b9;--line:#385549;--paper:#101e18;--white:#192922;--accent:#1f7655;--shadow:0 5px 18px #0004;--n-brand:#102920;--n-net:#223c2c;--n-net-line:#527a61;--n-empty:#1a2b23;--n-done:#223e2c;--n-done-line:#5e8564;--n-rest:#23372e;--n-rest-line:#4b6458;--n-focus:#96c9a9;--n-button:#21372c;--n-button-hover:#304c3e}
+  .nufri-dashboard :is(.nufri-eyebrow,.expense-total){color:#b9dcc5}
+  .nufri-layout td,.nufri-layout th{border-color:var(--line)}
+  .data-menu-panel button.danger{color:#ffb8bf}
+  .data-menu-panel button.danger:hover{background:#48262d}
+}
+.nufri-hero-actions{display:flex;flex-wrap:wrap;gap:6px;flex:none}
+@media(max-width:560px){
+  .nufri-hero-actions{display:grid;grid-template-columns:auto minmax(0,1fr)}
+  .nufri-hero-actions button{padding:6px 9px;font-size:14px}
+}
+.nufri-expense .expense-form label:has(#expenseCategory){grid-row:1;grid-column:1}
+.nufri-expense .expense-form label:has(#expenseAmount){grid-row:1;grid-column:2}
+.nufri-expense .expense-form .description{grid-row:2}
+
+/* Shared daily editor and expense actions. */
+#syncControls:not(:empty) { display:flex;align-items:center; flex-wrap:wrap;gap:7px;min-width:0; }
+#syncControls button,.expense-actions button,.day-list-action button,#undoExpense,#expenseCancelEdit,.day-dialog-actions button,#dayPicker { min-height:44px; }
+.day-dialog { overflow:auto;max-height:calc(100dvh - 24px); }
+.day-overnight { display:flex;gap:8px;align-items:center;min-height:44px;font-weight:650; }
+.day-overnight input { width:20px;height:20px;accent-color:#1b6148; }
+.day-dialog-actions { display:flex;flex-wrap:wrap; }
+.day-dialog-actions button { flex:1 1 110px; }
+.expense-actions { display:flex;gap:5px;flex-wrap:wrap; align-items:center; }
+.expense-undo:not(:has(button[hidden])) { padding:8px 12px; }
+.nufri-expense-table td,.nufri-expense-table th { overflow-wrap:anywhere; }
+#daysBody td.date small { display:block;margin-left:0;overflow-wrap:anywhere; }
+#daysBody .day-list-action { justify-content:flex-end; }
+@media(max-width:650px) {
+  #daysBody td { min-height:34px; }
+  #daysBody .day-list-action { grid-column:1/-1; }
+  .nufri-expense-table .expense-actions { justify-content:flex-end; }
+}

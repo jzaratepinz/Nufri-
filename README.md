@@ -36,7 +36,7 @@ GitHub Pages publica `index.html`, `manifest.webmanifest` y los iconos desde `ma
 
 ## Documentación técnica
 
-- `index.html` contiene la interfaz responsive, estilos, navegación, calendario, formularios, cálculos, gastos e integración cliente Supabase.
+- `index.html` contiene la estructura y los controles. La lógica y los estilos adicionales viven en los módulos indicados abajo.
 - `reset-password.html` valida el enlace de recuperación, permite establecer una contraseña nueva y devuelve a la persona al inicio de sesión.
 - `forgot-password.html` solicita el correo y muestra el estado de envío del enlace de recuperación.
 - `supabase/schema.sql` define tablas y políticas RLS. `supabase/bootstrap_admin.sql` asigna el rol administrador a la cuenta confirmada que el propietario indique.
@@ -52,3 +52,20 @@ La tasa EUR/COP es una referencia pública y puede tener retraso; no es una coti
 
 El proyecto y su código se atribuyen a **Jhon Zarate**. El aviso de copyright identifica la autoría del trabajo; no concede permiso para reutilizar, modificar o redistribuir el código. Para usar una licencia de software específica, el titular debe añadir una licencia elegida por él.
 
+
+## Cambios de la revisión de 2027
+
+- Usa **Registrar jornada** desde arriba, o **Calendario / Lista** para editar el mismo registro. Las pausas se introducen en minutos; marca «Termina al día siguiente» cuando corresponda. Un subtotal de semana solo incluye los días del mes mostrado.
+- **Acciones → Descargar respaldo** guarda un JSON restaurable del espacio activo (jornadas, gastos y tarifas, no la sesión ni el avatar). **Exportar mes CSV** genera un informe, no una copia restaurable. Guarda el JSON en un lugar privado.
+- Excel valida primero el archivo y el año elegido. La vista previa indica conjuntos que cambiarían. No se escribe ningún periodo antes de la confirmación y validación completa. La restauración reemplaza conjuntos coincidentes con confirmación; no toca otros periodos.
+- Invitado y cada cuenta almacenan sus datos por separado. Al cerrar sesión ya no se muestra el contenido de la cuenta. Las copias de una cuenta siguen en su espacio local; esto no equivale a cifrado en un equipo compartido. No se mezclan automáticamente con invitado.
+- Los cambios de una cuenta y su cola se guardan en el mismo sobre local. Al sincronizar, se compara la versión del registro con `updated_at` y se conserva la edición local si hay conflicto hasta que se elija qué versión usar. La cola local no sustituye a un respaldo. No hay que desplegar SQL nuevo para esta versión. **Recarga todas las pestañas antiguas antes de editar**: una versión anterior no aplica la comprobación de versiones.
+- Después de la primera carga en línea se puede abrir la interfaz sin red. El inicio o la verificación de una cuenta, el correo, Excel si no se cargó previamente y el cambio de referencia pueden requerir conexión. Si la cuenta no se puede verificar, sus datos no aparecen en el espacio invitado.
+
+### Módulos y pruebas
+
+- `nufri-rules.js`: validación y cálculo común de jornadas, resumen y claves por periodo.
+- `attendance.js`: calendario/lista, editor, gastos, tipo de cambio y flujo de archivos. Excel usa la misma regla de horas. La importación construye un plan y lo entrega como lote al almacenamiento.
+- `auth.js`: identidad, sesiones, perfiles, almacenamiento por espacio, conflictos y sincronización. `nufri-config.js` contiene solo la configuración pública de cliente y la solicitud compartida de recuperación.
+- `index.html` y `redesign.css`: estructura y variantes responsive; `service-worker.js` guarda únicamente archivos públicos del sitio, no respuestas de Supabase.
+- `node --test tests/auth.test.cjs tests/data-import.cjs`: almacenamiento y servicios simulados, comprobación de aislamientos, conflictos, Excel y respaldo. `node tests/browser.cjs` (con Playwright instalado) verifica la interfaz sin usar servicios reales.
