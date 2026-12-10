@@ -20,6 +20,10 @@
       const profileSettings = document.getElementById('profileSettings');
       const profileMessage = document.getElementById('profileMessage');
       let currentUser = null;
+      // Async sign-in/initialization may finish after an auth event from this
+      // tab or another tab. Never restore an account superseded by that event.
+      let authGeneration = 0;
+      let authRequestPending = false;
       const dataMenu = document.getElementById('dataMenu');
       const avatarEditorButton = document.getElementById('editProfileAvatarBtn');
       const avatarActions = document.getElementById('profileAvatarActions');
@@ -322,7 +326,7 @@
             persist(id, after);
           }
         } catch {
-          statusError = 'No se pudo sincronizar. Tus cambios siguen guardados en este navegador.';
+          if (active === scopes) statusError = 'No se pudo sincronizar. Tus cambios siguen guardados en este navegador.';
         } finally {
           running.delete(active);
           if (active === scopes) {
@@ -363,8 +367,20 @@
         profileSettings.hidden = false;
         authPanel.hidden = true;
       }
+      function clearPrivateProfile() {
+        profileSettings.hidden = true;
+        adminSection.hidden = true; adminSection.open = false; profileRole.hidden = true;
+        adminUsers.replaceChildren();
+        adminMessage.textContent = '';
+        adminMessage.className = 'profile-message';
+        setProfileMessage('');
+        ++avatarEditSequence;
+        setAvatarActions(false);
+        resetPasswordFields();
+      }
       async function sync(user) {
-        if (!user?.id) return;
+        if (!user?.id || user.id === currentUser) return;
+        clearPrivateProfile();
         currentUser = user.id;
         selectScope(user.id);
         showProfile(user);
@@ -374,31 +390,46 @@
         await Promise.all([checkAdmin(false), syncRemote(active)]);
       }
       function leaveAccount() {
+        ++authGeneration;
+        clearPrivateProfile();
         currentUser = null;
         selectScope(null);
         profileMenu.open = false;
         profileSettings.hidden = true; authPanel.hidden = true; form.hidden = false;
-        adminSection.hidden = true; adminSection.open = false; profileRole.hidden = true;
-        adminUsers.replaceChildren();
         profileAvatarKey = 'nufri-settings-v1-profile-avatar';
         renderAvatar(null);
         document.getElementById('profileDisplayName').value = '';
         document.getElementById('profileVisibleName').textContent = '';
-        ++avatarEditSequence;
-        setAvatarActions(false);
-        resetPasswordFields();
         profileTrigger.setAttribute('aria-label', 'Iniciar sesión');
         profileTrigger.title = 'Iniciar sesión';
         setMessage('Sesión cerrada. Los datos de la cuenta ya no están visibles; el modo invitado es independiente.');
       }
 
-      form.addEventListener('submit', async event => {
-        event.preventDefault(); setMessage('Iniciando sesión…');
-        let result;
-        try { result = await db.auth.signInWithPassword({ email: document.getElementById('authEmail').value.trim(), password: document.getElementById('authPassword').value }); }
-        catch { setMessage('No se pudo conectar para iniciar sesión. Inténtalo de nuevo.', 'error'); return; }
-        const {data,error} = result;
-        if (error) { const invalid = error.message === 'Invalid login credentials'; setMessage(invalid ? 'El correo o la contraseña de Nufri no coinciden. Cuentas moto y Nufri usan cuentas separadas. Si no recuerdas la contraseña de Nufri, toca «Olvidé mi contraseña».' : error.message, 'error'); } else await sync(data.user);
+      async function authenticate(config) {
+        if (authRequestPending) return;
+        authRequestPending = true;
+        const expected = authGeneration;
+        setMessage(config.progress);
+        try {
+          const {data,error} = await config.request();
+          if (expected !== authGeneration) return;
+          if (error) {
+            const invalid = error.message === 'Invalid login credentials';
+            setMessage(invalid ? 'El correo o la contraseña de Nufri no coinciden. Cuentas moto y Nufri usan cuentas separadas. Si no recuerdas la contraseña de Nufri, toca «Olvidé mi contraseña».' : error.message, 'error');
+          } else if (data?.user && (!config.confirm || data.session)) {
+            await sync(data.user);
+          } else if (config.confirm) {
+            setMessage('Cuenta creada. Confirma el correo y luego inicia sesión.', 'ok');
+          }
+        } catch {
+          if (expected === authGeneration) setMessage(config.failure, 'error');
+        } finally { authRequestPending = false; }
+      }
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        const email = document.getElementById('authEmail').value.trim(), password = document.getElementById('authPassword').value;
+        authenticate({ progress:'Iniciando sesión…', failure:'No se pudo conectar para iniciar sesión. Inténtalo de nuevo.',
+          request: () => db.auth.signInWithPassword({email,password}) });
       });
       const recoveryRequestForm=document.getElementById('recoveryRequestForm');
       const recoveryEmail=document.getElementById('recoveryEmail');
@@ -435,16 +466,11 @@
           recoveryButton.textContent='Enviar enlace de recuperación';
         }
       });
-      document.getElementById('signUpBtn').addEventListener('click', async () => {
+      document.getElementById('signUpBtn').addEventListener('click', () => {
         const email = document.getElementById('authEmail').value.trim(), password = document.getElementById('authPassword').value;
         if (!email || password.length < 8) { setMessage('Escribe tu correo y una contraseña de al menos 8 caracteres.', 'error'); return; }
-        setMessage('Creando cuenta…');
-        let result;
-        try { result = await db.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin + window.location.pathname } }); }
-        catch { setMessage('No se pudo conectar para crear la cuenta. Inténtalo de nuevo.', 'error'); return; }
-        const {data,error} = result;
-        if (error) setMessage(error.message, 'error'); else if (data.session) await sync(data.user);
-        else setMessage('Cuenta creada. Confirma el correo y luego inicia sesión.', 'ok');
+        authenticate({ progress:'Creando cuenta…', failure:'No se pudo conectar para crear la cuenta. Inténtalo de nuevo.', confirm:true,
+          request: () => db.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin+window.location.pathname}}) });
       });
       async function resizeAvatar(file) {
         if (file.type && !file.type.startsWith('image/')) throw new Error('Selecciona un archivo de imagen.');
@@ -559,33 +585,36 @@
       document.getElementById('signOutBtn').addEventListener('click', async () => {
         const button = document.getElementById('signOutBtn');
         button.disabled = true;
+        const expected = authGeneration, active = scopes;
         try {
           const { error } = await db.auth.signOut();
           if (error) throw error;
-          leaveAccount();
-        } catch { setProfileMessage('No se pudo cerrar sesión. Comprueba la conexión e inténtalo de nuevo.', 'error'); }
+          if (expected === authGeneration && active === scopes) leaveAccount();
+        } catch {
+          if (expected === authGeneration && active === scopes) setProfileMessage('No se pudo cerrar sesión. Comprueba la conexión e inténtalo de nuevo.', 'error');
+        }
         finally { button.disabled = false; }
       });
       const adminSection=document.getElementById('adminSection');const profileRole=document.getElementById('profileRole');
       const adminUsers=document.getElementById('adminUsers');
       const adminMessage=document.getElementById('adminMessage');
       async function checkAdmin(load=false) {
-        const id = currentUser;
+        const id = currentUser, active = scopes;
         if (!id) { adminSection.hidden=true; profileRole.hidden=true; return false; }
         try {
           if (!load) {
             const {data,error} = await db.from('app_admins').select('user_id').eq('user_id',id).maybeSingle();
-            if (currentUser !== id) return false;
+            if (active !== scopes) return false;
             adminSection.hidden = profileRole.hidden = Boolean(error || !data);
             return !adminSection.hidden;
           }
           const {data,error} = await db.functions.invoke('admin-users',{method:'GET'});
-          if (currentUser !== id) return false;
+          if (active !== scopes) return false;
           if (error || !Array.isArray(data)) throw error || new Error('Respuesta no válida');
           renderAdminUsers(data);
           return true;
         } catch {
-          if (currentUser === id) { adminMessage.textContent='No se pudo comprobar el acceso o cargar la lista.'; adminMessage.className='profile-message error'; }
+          if (active === scopes) { adminMessage.textContent='No se pudo comprobar el acceso o cargar la lista.'; adminMessage.className='profile-message error'; }
           return false;
         }
       }
@@ -639,14 +668,25 @@
         for (const control of authPanel.querySelectorAll('input, button')) control.disabled = true;
         return;
       }
+      let observedAuthEvent = false;
       db.auth.onAuthStateChange((event,session) => {
+        if (event === 'INITIAL_SESSION' && (observedAuthEvent || authRequestPending)) return;
+        if (event !== 'INITIAL_SESSION' && event !== 'SIGNED_IN' && event !== 'SIGNED_OUT') return;
+        observedAuthEvent = true;
         if (event === 'SIGNED_OUT') { leaveAccount(); return; }
-        if (event === 'SIGNED_IN' && session && session.user.id !== currentUser) {
-          setTimeout(() => { if (session.user.id !== currentUser) sync(session.user); }, 0);
+        const user = session?.user;
+        if (currentUser && user?.id && user.id !== currentUser) leaveAccount();
+        const generation = ++authGeneration;
+        if (user?.id) {
+          // Do not call back into Supabase while its auth callback holds a lock.
+          setTimeout(() => { if (generation === authGeneration) void sync(user); }, 0);
         }
       });
-      db.auth.getSession().then(async ({data}) => {
-        if (!data?.session) return;
-        await sync(data.session.user);
-      }).catch(() => setMessage('No se pudo comprobar la sesión. Tus datos de invitado siguen disponibles.', 'error'));
+      const startedAt = authGeneration;
+      db.auth.getSession().then(({data}) => {
+        if (startedAt !== authGeneration || observedAuthEvent || authRequestPending || !data?.session) return;
+        return sync(data.session.user);
+      }).catch(() => {
+        if (startedAt === authGeneration && !observedAuthEvent && !authRequestPending) setMessage('No se pudo comprobar la sesión. Tus datos de invitado siguen disponibles.', 'error');
+      });
     })();
