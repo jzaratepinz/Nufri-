@@ -90,8 +90,8 @@ const server=http.createServer((req,res)=>{
   await offline.waitForFunction(()=>navigator.serviceWorker.controller!==null);
   await offline.context().setOffline(true);
   await offline.reload();await offline.locator('#calendarView button').first().waitFor();
-  const entries=await offline.evaluate(async()=>(await (await caches.open('nufri-static-v2')).keys()).map(x=>new URL(x.url).pathname));
-  assert(entries.includes('/attendance.js')&&!entries.includes('/reset-password.html'));
+  const entries=await offline.evaluate(async()=>(await (await caches.open('nufri-static-v3')).keys()).map(x=>new URL(x.url).pathname));
+  assert(entries.includes('/attendance.js')&&entries.includes('/profile.css')&&!entries.includes('/reset-password.html'));
   console.log('Offline reload: static shell opens and recovery pages are not cached.');
   await offline.close();
  }

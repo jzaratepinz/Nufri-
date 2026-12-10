@@ -1,0 +1,153 @@
+/* Profile follows the dashboard theme. Blue is reserved for the avatar action. */
+.profile-menu {
+  --pf-hero: #eaf0ee;
+  --pf-hero-line: #cbdad4;
+  --pf-action: #204a87;
+  --pf-action-hover: #17386c;
+  --pf-action-text: #fff;
+  --pf-positive: #236641;
+  --pf-error: #9c2638;
+  --pf-focus: #3568af;
+}
+.profile-menu > summary { border-color: #a0bfb4; }
+.profile-menu > summary:focus-visible,
+.profile-popover :is(button, input, summary):focus-visible {
+  outline: 2px solid var(--pf-focus);
+  outline-offset: 2px;
+}
+.profile-menu > summary:focus-visible { outline-color: #a4c7ff; }
+.profile-popover {
+  width: min(378px, calc(100vw - 28px));
+  max-height: calc(100dvh - 92px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 14px;
+  border-radius: 18px;
+}
+.profile-popover .auth-panel { background: var(--white); margin: 0; border: 0; box-shadow: none; padding: 4px; }
+.profile-popover #authTitle { padding-right: 48px; }
+.profile-popover .profile-close {
+  position: absolute;
+  z-index: 1;
+  top: 17px;
+  right: 17px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  color: var(--ink);
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.profile-popover .profile-close svg,
+.profile-avatar-pencil svg,
+.profile-avatar-actions svg,
+.profile-section > summary svg,
+.profile-sign-out svg {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.profile-identity {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr);
+  min-height: 114px;
+  margin: 0;
+  padding: 13px 48px 13px 11px;
+  border: 1px solid var(--pf-hero-line);
+  border-radius: 14px;
+  background: var(--pf-hero);
+}
+.profile-identity-copy { padding-left: 3px; }
+.profile-identity-copy h2 { margin: 0 0 3px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.profile-visible-name { font-size: clamp(17px, 5vw, 22px); line-height: 1.2; color: var(--ink); }
+.profile-avatar-frame { width: 78px; height: 78px; }
+.avatar-preview,
+.avatar-placeholder { width: 78px; height: 78px; border-color: var(--pf-hero-line); }
+.profile-popover .profile-avatar-pencil {
+  position: absolute;
+  right: -10px;
+  bottom: -7px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 3px solid var(--pf-hero);
+  border-radius: 50%;
+  color: var(--pf-action-text);
+  background: var(--pf-action);
+}
+.profile-avatar-pencil:is(:hover,[aria-expanded="true"]) { background: var(--pf-action-hover); }
+.profile-avatar-actions {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+}
+.profile-avatar-actions .profile-note { margin: 2px 4px; }
+.profile-avatar-actions button,
+.profile-popover .profile-sign-out {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+  color: var(--ink);
+  background: var(--white);
+  border-color: var(--line);
+}
+.profile-avatar-actions button:hover,
+.profile-popover .profile-close:hover,
+.profile-popover .profile-sign-out:hover { background: var(--paper); }
+.profile-avatar-actions .profile-avatar-remove,
+.profile-popover .profile-sign-out { color: var(--pf-error); }
+@media (hover: hover) and (pointer: fine) {
+  /* Desktop file choosers generally ignore the camera capture hint. */
+  .profile-avatar-actions #takeProfileAvatarBtn { display: none; }
+}
+.profile-section > summary { justify-content: flex-start; min-height: 44px; }
+.profile-section > summary::after { margin-left: auto; }
+.profile-section > summary svg { color: var(--pf-action); }
+.profile-password-visibility {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.profile-popover #showNewPassword { width: 18px; height: 18px; accent-color: var(--pf-action); }
+.profile-popover .profile-message:empty { display: none; }
+.profile-popover :is(.profile-message,.auth-msg).error { color: var(--pf-error); }
+.profile-popover :is(.profile-message,.auth-msg).ok { color: var(--pf-positive); }
+.profile-popover .profile-sign-out { width: 100%; margin-top: 8px; }
+@media (max-width: 700px) {
+  .profile-menu .profile-popover {
+    position: fixed;
+    inset: auto 10px max(10px, env(safe-area-inset-bottom));
+    width: auto;
+    max-height: min(76dvh, calc(100dvh - 82px));
+  }
+}
+@media (prefers-color-scheme: dark) {
+  .profile-menu {
+    --pf-hero: #222932;
+    --pf-hero-line: #3c4d62;
+    --pf-action: #93baff;
+    --pf-action-hover: #b4ceff;
+    --pf-action-text: #102341;
+    --pf-positive: #a9dfbd;
+    --pf-error: #ffb8bf;
+    --pf-focus: #93baff;
+  }
+  .profile-popover .profile-role { background: #234538; color: #a9dfbd; }
+}

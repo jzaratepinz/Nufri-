@@ -69,3 +69,9 @@ El proyecto y su código se atribuyen a **Jhon Zarate**. El aviso de copyright i
 - `auth.js`: identidad, sesiones, perfiles, almacenamiento por espacio, conflictos y sincronización. `nufri-config.js` contiene solo la configuración pública de cliente y la solicitud compartida de recuperación.
 - `index.html` y `redesign.css`: estructura y variantes responsive; `service-worker.js` guarda únicamente archivos públicos del sitio, no respuestas de Supabase.
 - `node --test tests/auth.test.cjs tests/data-import.cjs`: almacenamiento y servicios simulados, comprobación de aislamientos, conflictos, Excel y respaldo. `node tests/browser.cjs` (con Playwright instalado) verifica la interfaz sin usar servicios reales.
+
+### Perfil: foto, identidad y seguridad
+
+- Con sesión iniciada, abre **Mi perfil** desde el avatar de la cabecera. El lápiz ofrece elegir una foto o archivo, tomar una foto en dispositivos táctiles compatibles o quitar una foto existente. JPG y PNG hasta 8 MB son las opciones recomendadas; la compatibilidad con otros formatos depende del navegador. La foto se recorta y guarda primero en el espacio actual; el indicador de sincronización informa del envío a la nube.
+- **Editar nombre** cambia el nombre visible. **Cambiar contraseña** pide escribir la nueva contraseña dos veces; el perfil no guarda esos campos como parte de sus datos locales.
+- La sección **Administrar cuentas** sigue disponible solo para administradores. Esta actualización no requiere cambios de configuración ni migraciones SQL en Supabase.

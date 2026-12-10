@@ -12,11 +12,52 @@
       const profileSettings = document.getElementById('profileSettings');
       const profileMessage = document.getElementById('profileMessage');
       let currentUser = null;
+      const dataMenu = document.getElementById('dataMenu');
+      const avatarEditorButton = document.getElementById('editProfileAvatarBtn');
+      const avatarActions = document.getElementById('profileAvatarActions');
+      const galleryInput = document.getElementById('profileAvatarInput');
+      const cameraInput = document.getElementById('profileAvatarCameraInput');
+      const removeAvatarButton = document.getElementById('removeAvatarBtn');
+      const newPassword = document.getElementById('newPassword');
+      const confirmNewPassword = document.getElementById('confirmNewPassword');
+      const showNewPassword = document.getElementById('showNewPassword');
+      let avatarEditSequence = 0;
+      const setAvatarActions = open => {
+        avatarActions.hidden = !open;
+        avatarEditorButton.setAttribute('aria-expanded', String(open));
+      };
+      const resetPasswordFields = () => {
+        newPassword.value = confirmNewPassword.value = '';
+        newPassword.type = confirmNewPassword.type = 'password';
+        showNewPassword.checked = false;
+      };
+      const closeProfile = ({returnFocus = false} = {}) => {
+        profileMenu.open = false;
+        if (returnFocus) profileTrigger.focus?.();
+      };
       profileMenu.addEventListener('toggle', () => {
         if (profileMenu.open) {
+          dataMenu.open = false;
           if (currentUser) profileSettings.hidden = false;
           else { profileSettings.hidden = true; authPanel.hidden = false; }
-        } else if (!currentUser) authPanel.hidden = true;
+        } else {
+          if (!currentUser) authPanel.hidden = true;
+          setAvatarActions(false);
+          resetPasswordFields();
+        }
+      });
+      document.getElementById('closeProfileBtn').addEventListener('click', () => closeProfile({returnFocus:true}));
+      dataMenu.addEventListener('toggle', event => {
+        if (event.target.open && profileMenu.open) closeProfile();
+      });
+      profileMenu.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' || !profileMenu.open) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (!avatarActions.hidden) {
+          setAvatarActions(false);
+          avatarEditorButton.focus?.();
+        } else closeProfile({returnFocus:true});
       });
       const setMessage = (text, kind) => { box.textContent = text; box.className = 'auth-msg' + (kind ? ' ' + kind : ''); };
       const setProfileMessage = (text, kind) => { profileMessage.textContent = text; profileMessage.className = 'profile-message' + (kind ? ' ' + kind : ''); };
@@ -297,6 +338,7 @@
         const avatar = document.getElementById('profileAvatar'), preview = document.getElementById('profileAvatarPreview');
         const fallback = document.getElementById('profileFallbackIcon');
         const placeholder = document.getElementById('profileAvatarPlaceholder');
+        removeAvatarButton.hidden = !value;
         if (value) { avatar.src = value; avatar.hidden = false; fallback.hidden = true; preview.src = value; preview.hidden = false; if (placeholder) placeholder.hidden = true; }
         else { avatar.removeAttribute('src'); avatar.hidden = true; fallback.hidden = false; preview.removeAttribute('src'); preview.hidden = true; if (placeholder) placeholder.hidden = false; }
       }
@@ -334,7 +376,9 @@
         renderAvatar(null);
         document.getElementById('profileDisplayName').value = '';
         document.getElementById('profileVisibleName').textContent = '';
-        document.getElementById('newPassword').value = '';
+        ++avatarEditSequence;
+        setAvatarActions(false);
+        resetPasswordFields();
         profileTrigger.setAttribute('aria-label', 'Iniciar sesión');
         profileTrigger.title = 'Iniciar sesión';
         setMessage('Sesión cerrada. Los datos de la cuenta ya no están visibles; el modo invitado es independiente.');
@@ -418,27 +462,91 @@
         while (result.length > 240000 && quality > 0.5) { quality -= 0.1; result = canvas.toDataURL('image/jpeg', quality); }
         return result;
       }
-      document.getElementById('profileAvatarInput').addEventListener('change', async event => {
-        const file = event.target.files?.[0]; if (!file) return;
-        const active = scopes;
-        try { const avatar = await resizeAvatar(file); if (active !== scopes || !currentUser) return; local.setItem(profileAvatarKey, JSON.stringify(avatar)); renderAvatar(avatar); setProfileMessage('Foto de perfil guardada en este navegador.', 'ok'); }
-        catch (error) { setProfileMessage(error.message || 'No se pudo guardar la imagen.', 'error'); }
-        event.target.value = '';
+      avatarEditorButton.addEventListener('click', () => {
+        if (!currentUser) return;
+        setAvatarActions(avatarActions.hidden);
       });
-      document.getElementById('removeAvatarBtn').addEventListener('click', () => { if (!currentUser) return; try { local.removeItem(profileAvatarKey); renderAvatar(null); setProfileMessage('Foto de perfil eliminada.', 'ok'); } catch { setProfileMessage('No se pudo guardar el cambio.', 'error'); } });
+      document.getElementById('pickProfileAvatarBtn').addEventListener('click', () => {
+        if (currentUser) galleryInput.click();
+      });
+      document.getElementById('takeProfileAvatarBtn').addEventListener('click', () => {
+        if (currentUser) cameraInput.click();
+      });
+      async function changeAvatar(event) {
+        const input = event.target, file = input.files?.[0];
+        if (!file || !currentUser) return;
+        const active = scopes, key = profileAvatarKey, operation = ++avatarEditSequence;
+        setProfileMessage('Procesando foto…');
+        try {
+          const avatar = await resizeAvatar(file);
+          if (active !== scopes || operation !== avatarEditSequence) return;
+          local.setItem(key, JSON.stringify(avatar));
+          renderAvatar(avatar);
+          setAvatarActions(false);
+          if (profileMenu.open) avatarEditorButton.focus?.();
+          setProfileMessage('Foto guardada en este navegador.', 'ok');
+        } catch(error) {
+          if (active === scopes && operation === avatarEditSequence) setProfileMessage(error.message || 'No se pudo guardar la imagen.', 'error');
+        } finally {
+          input.value = '';
+        }
+      }
+      galleryInput.addEventListener('change', changeAvatar);
+      cameraInput.addEventListener('change', changeAvatar);
+      removeAvatarButton.addEventListener('click', () => {
+        if (!currentUser) return;
+        ++avatarEditSequence;
+        try {
+          local.removeItem(profileAvatarKey);
+          renderAvatar(null);
+          setAvatarActions(false);
+          if (profileMenu.open) avatarEditorButton.focus?.();
+          setProfileMessage('Foto de perfil eliminada.', 'ok');
+        } catch { setProfileMessage('No se pudo quitar la foto.', 'error'); }
+      });
+      const passwordVisibility = () => {
+        newPassword.type = confirmNewPassword.type = showNewPassword.checked ? 'text' : 'password';
+      };
+      showNewPassword.addEventListener('change', passwordVisibility);
+      document.getElementById('changePasswordSection').addEventListener('toggle', event => {
+        if (!event.target.open) resetPasswordFields();
+      });
+      async function saveProfileUpdate(form, progress, update, success, failure) {
+        const active = scopes, button = form.querySelector('button[type="submit"]');
+        if (!currentUser || button.disabled) return;
+        button.disabled = true;
+        setProfileMessage(progress);
+        try {
+          const {data, error} = await db.auth.updateUser(update);
+          if (error) throw error;
+          if (active === scopes) success(data);
+        } catch {
+          if (active === scopes) setProfileMessage(failure, 'error');
+        } finally { button.disabled = false; }
+      }
       document.getElementById('profileForm').addEventListener('submit', async event => {
-        event.preventDefault(); const displayName = document.getElementById('profileDisplayName').value.trim();
-        if (!displayName) { setProfileMessage('Escribe un nombre.', 'error'); return; }
-        setProfileMessage('Guardando nombre…');
-        const { data, error } = await db.auth.updateUser({ data: { display_name: displayName } });
-        if (error) setProfileMessage(error.message, 'error'); else { showProfile(data.user); setProfileMessage('Nombre actualizado.', 'ok'); }
+        event.preventDefault();
+        const input = document.getElementById('profileDisplayName');
+        const displayName = input.value.trim();
+        if (!displayName) { setProfileMessage('Escribe un nombre.', 'error'); input.focus?.(); return; }
+        await saveProfileUpdate(event.currentTarget, 'Guardando nombre…', {data:{display_name:displayName}}, data => {
+          showProfile(data.user);
+          setProfileMessage('Nombre actualizado.', 'ok');
+        }, 'No se pudo guardar el nombre. Revisa la conexión e inténtalo de nuevo.');
       });
       document.getElementById('changePasswordForm').addEventListener('submit', async event => {
-        event.preventDefault(); const password = document.getElementById('newPassword').value;
-        if (password.length < 8) { setProfileMessage('La contraseña debe tener al menos 8 caracteres.', 'error'); return; }
-        setProfileMessage('Actualizando contraseña…');
-        const { error } = await db.auth.updateUser({ password }); document.getElementById('newPassword').value = '';
-        if (error) setProfileMessage(error.message, 'error'); else setProfileMessage('Contraseña actualizada. No se guarda en la app.', 'ok');
+        event.preventDefault();
+        const password = newPassword.value;
+        if (password.length < 8) { setProfileMessage('Usa al menos 8 caracteres.', 'error'); newPassword.focus?.(); return; }
+        if (password !== confirmNewPassword.value) {
+          setProfileMessage('Las contraseñas no coinciden.', 'error');
+          confirmNewPassword.focus?.();
+          return;
+        }
+        await saveProfileUpdate(event.currentTarget, 'Actualizando contraseña…', {password}, () => {
+          resetPasswordFields();
+          setProfileMessage('Contraseña actualizada.', 'ok');
+        }, 'No se pudo actualizar la contraseña. Comprueba tu sesión e inténtalo de nuevo.');
       });
       document.getElementById('signOutBtn').addEventListener('click', async () => {
         const button = document.getElementById('signOutBtn');
