@@ -174,7 +174,7 @@
       }
       function describeKey(key) {
         const period = key.match(/-(\d{4})-(\d{1,2})$/);
-        const name = key.startsWith('nufri-jornada') ? 'jornadas' : key.startsWith('nufri-expenses') ? 'gastos' : key.includes('avatar') ? 'foto del perfil' : 'tarifa';
+        const name = key.startsWith('nufri-jornada') ? 'jornadas' : key.startsWith('nufri-expenses') ? 'gastos' : key.includes('avatar') ? 'foto del perfil' : key.includes('-shift-') ? 'preferencias de turnos' : 'tarifa';
         return name + (period ? ' (' + String(+period[2]+1).padStart(2,'0') + '/' + period[1] + ')' : '');
       }
       function refreshSyncControls() {

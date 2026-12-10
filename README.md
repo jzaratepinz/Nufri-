@@ -84,3 +84,9 @@ El proyecto y su código se atribuyen a **Jhon Zarate**. El aviso de copyright i
 ### Apariencia y navegación
 
 El tablero usa la paleta Obsidiana y acero (negro, gris y blanco) y respeta el modo claro u oscuro del dispositivo. Los selectores de mes, año y categoría siguen usando el control nativo, con estilos unificados. Calendario y Lista abren el mismo editor; el calendario distingue hoy, notas, jornadas con horas y domingos. El editor muestra las horas netas antes de guardar y usa la misma validación que el guardado. Descargas, importaciones y eliminaciones están separadas dentro de Acciones.
+
+### Registrar más rápido
+
+- Nufri recuerda el último mes y si elegiste Calendario o Lista, en este navegador. En la primera visita abre el mes actual si está dentro de los años disponibles.
+- **Lista → Mostrar** permite ver todos los días, solo días con registro (incluye observaciones) o solo los días sin registro. **Buscar en las notas** no distingue mayúsculas ni tildes. Los filtros no cambian el resumen ni los archivos de exportación.
+- En el editor, **Turnos rápidos** copia las horas y la pausa de la última jornada guardada o de un favorito de día o noche. Los ejemplos se pueden reemplazar en **Configurar favoritos**. No se copia la fecha ni la nota, y no se registra una jornada hasta pulsar **Guardar jornada**. Los favoritos quedan separados por espacio de invitado/cuenta y no forman parte del respaldo de jornadas.

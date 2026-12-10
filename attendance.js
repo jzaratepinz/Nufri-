@@ -27,33 +27,43 @@
       const calendarText=(start,end,observation,dow)=>start||end?'Revisar jornada':observation?'Con observación':dow===0?'Domingo':'Sin registro';
       // Dibuja el calendario mensual y sus días seleccionables.
       function renderCalendar(saved,y,m,count){const view=$('calendarView');view.replaceChildren();['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].forEach(label=>{const head=document.createElement('div');head.className='calendar-weekday';head.textContent=label;view.append(head)});const firstOffset=(new Date(y,m,1).getDay()+6)%7;for(let i=0;i<firstOffset;i++){const blank=document.createElement('div');blank.className='calendar-day outside';blank.setAttribute('aria-hidden','true');view.append(blank)}const now=new Date(), thisMonth=now.getFullYear()===y&&now.getMonth()===m;let weekHours=0;for(let d=1;d<=count;d++){const dt=new Date(y,m,d),dow=dt.getDay(),row=saved[String(d)]||['','',''],button=document.createElement('button');button.type='button';button.className='calendar-day'+(dow===0?' sunday':'');button.dataset.day=String(d);const today=thisMonth&&d===now.getDate();if(today)button.setAttribute('aria-current','date');const number=document.createElement('span');number.className='calendar-day-number';number.textContent=String(d);const detail=document.createElement('span');detail.className='calendar-day-detail';const [start,end,lunch,observation]=row;button.dataset.state=observation?'nota':'vacío';const hours=workedHours(start,end,lunch??'');if(hours!==null){button.classList.add('has-hours');button.dataset.state='jornada';weekHours+=hours;detail.textContent=hours.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' h';button.title=start+'–'+end}else detail.textContent=calendarText(start,end,observation,dow);if(today&&hours===null&&!start&&!end&&!observation)detail.textContent='Hoy';if(observation){button.classList.add('has-note');button.title+=(button.title?' · ':'')+observation}button.setAttribute('aria-label',weekday[dow]+' '+d+' '+months[m]+' '+y+(today&&detail.textContent!=='Hoy'?' · Hoy':'')+(detail.textContent?' · '+detail.textContent:''));button.append(number,detail);view.append(button);if(dow===0||d===count){const weekly=document.createElement('div');weekly.className='calendar-week-total';weekly.setAttribute('aria-label','Semana · solo este mes');const label=document.createElement('span');label.textContent='Semana · solo este mes';const value=document.createElement('strong');value.textContent=weekHours.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' h';weekly.append(label,value);view.append(weekly);weekHours=0}}}
-      // Renders two presentations from the same read-only day projection and editor.
+      const listFilter=$('listFilter'),listSearch=$('listSearch');
+      const searchText=value=>String(value??'').normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('es').trim();
+      function renderList(saved=read(),y=Number(ys.value),m=Number(ms.value),count=new Date(y,m+1,0).getDate()){
+        body.replaceChildren();
+        if($('listView').hidden)return;
+        const filter=listFilter.value,search=searchText(listSearch.value);let shown=0;
+        for(let d=1;d<=count;d++){
+          const day=new Date(y,m,d),raw=saved[String(d)],row=Array.isArray(raw)?raw:[];
+          const [a,b,p,note]=row;
+          const hasRecord=[a,b,note].some(v=>String(v??'').trim()!=='')||(p!==null&&p!==undefined&&p!=='');
+          if((filter==='recorded'&&!hasRecord)||(filter==='blank'&&hasRecord)||(search&&!searchText(note).includes(search)))continue;
+          shown++;const tr=document.createElement('tr');
+          tr.dataset.day=String(d);
+          const date=document.createElement('td');date.className='date';
+          date.textContent=day.toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'});
+          if(note){const small=document.createElement('small');small.textContent=note;date.append(small)}
+          tr.append(date);
+          const h=workedHours(a,b,p), pause=p!==undefined&&p!==''&&Number.isFinite(Number(p))?Math.round(Number(p)*60)+' min':'—';
+          for(const [label,value] of [['Entrada',a||'—'],['Salida',b||'—'],['Pausa',pause],['Total',h===null?'—':fmtHours.format(h)+' h']]){
+            const td=document.createElement('td');td.dataset.label=label;td.textContent=value;tr.append(td);
+          }
+          const action=document.createElement('td'),button=document.createElement('button');
+          button.type='button';button.textContent=hasRecord?'Editar':'Registrar';button.dataset.day=String(d);
+          button.setAttribute('aria-label',button.textContent+' jornada del '+d+' de '+months[m]);
+          action.className='day-list-action';action.append(button);tr.append(action);body.append(tr);
+        }
+        $('listResult').textContent=shown===0?'No hay días que coincidan con los filtros.':shown+' de '+count+' días';
+      }
+      listFilter.addEventListener('change',()=>renderList());
+      listSearch.addEventListener('input',()=>renderList());
+      // Calendario y Lista comparten fechas y reglas; el filtro solo afecta la vista.
       function render(){
         const y=Number(ys.value),m=Number(ms.value),saved=read(),count=new Date(y,m+1,0).getDate();
         $('monthTitle').textContent=months[m]+' de '+y;
         $('yearLabel').textContent=String(y);
         $('prevMonth').disabled=y===2026&&m===0;$('nextMonth').disabled=y===2035&&m===11;
-        renderCalendar(saved,y,m,count);
-        body.replaceChildren();
-        if(!$('listView').hidden) {
-          for(let d=1;d<=count;d++){
-            const day=new Date(y,m,d),row=saved[String(d)]||[],tr=document.createElement('tr');
-            const [a,b,p,note]=row;
-            tr.dataset.day=String(d);
-            const date=document.createElement('td');date.className='date';
-            date.textContent=day.toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'});
-            if(note){const small=document.createElement('small');small.textContent=note;date.append(small)}
-            tr.append(date);
-            const h=workedHours(a,b,p), pause=p!==undefined&&p!==''&&Number.isFinite(Number(p))?Math.round(Number(p)*60)+' min':'—';
-            for(const [label,value] of [['Entrada',a||'—'],['Salida',b||'—'],['Pausa',pause],['Total',h===null?'—':fmtHours.format(h)+' h']]){
-              const td=document.createElement('td');td.dataset.label=label;td.textContent=value;tr.append(td);
-            }
-            const action=document.createElement('td'),button=document.createElement('button');
-            button.type='button';button.textContent=row.length?'Editar':'Registrar';button.dataset.day=String(d);
-            button.setAttribute('aria-label',button.textContent+' jornada del '+d+' de '+months[m]);
-            action.className='day-list-action';action.append(button);tr.append(action);body.append(tr);
-          }
-        }
+        renderCalendar(saved,y,m,count);renderList(saved,y,m,count);
         if(document.activeElement!==$('hourlyRate'))$('hourlyRate').value=readHourlyRate()??'';
         renderExpenses();summary();
       }
@@ -106,10 +116,23 @@
       $('dayPicker').addEventListener('change',({target})=>fillDay(target.value));
       $('quickRegister')?.addEventListener('click',()=>openDayForm(null,true));
       for(const host of [body,$('calendarView')])host.addEventListener('click',event=>{const b=event.target.closest('button[data-day]');if(b)openDayForm(b.dataset.day)});
-      function setView(view){
+      const UI_PREF_KEY='nufri-ui-month-view-v1';
+      function readUiPreference(){
+        try{
+          const p=JSON.parse(localStorage.getItem(UI_PREF_KEY)||'null');
+          if(p&&validYear(p.year)&&Number.isInteger(p.month)&&p.month>=0&&p.month<12&&['calendar','list'].includes(p.view))return p;
+        }catch{}
+        const now=new Date(),year=now.getFullYear();
+        return validYear(year)?{year,month:now.getMonth(),view:'calendar'}:{year:2027,month:0,view:'calendar'};
+      }
+      function rememberUi(){
+        try{localStorage.setItem(UI_PREF_KEY,JSON.stringify({year:Number(ys.value),month:Number(ms.value),view:$('listView').hidden?'calendar':'list'}));}catch{}
+      }
+      function setView(view,persist=true){
         for(const [name,host] of [['calendar','calendarView'],['list','listView']]){
           const active=view===name,btn=$(host+'Btn');$(host).hidden=!active;btn.classList.toggle('primary',active);btn.setAttribute('aria-pressed',String(active));
         }
+        if(persist)rememberUi();
         render();
       }
       $('calendarViewBtn').onclick=()=>setView('calendar');$('listViewBtn').onclick=()=>setView('list');
@@ -120,7 +143,7 @@
         dayContext=null;
         if(context?.scope===store.scope()&&context.key===key()){
           const returnTo=context.quick?$('quickRegister'):document.querySelector(selector+' button[data-day="'+activeDay+'"]');
-          returnTo?.focus({preventScroll:true});
+          (returnTo||(selector==='#daysBody'?listFilter:$('calendarViewBtn')))?.focus({preventScroll:true});
         }
       });
       $('dayRemove').onclick=()=>{
@@ -136,7 +159,9 @@
         if((a||b||mins!=='')&&shift.status!=='valid'){$('dayFormMessage').textContent=shift.reason;return;}
         if(!a&&!b&&!note){$('dayFormMessage').textContent='Escribe una jornada u observación. Para quitar un registro usa Eliminar día.';return;}
         const days=read();days[String(activeDay)]=[a,b,pause,note];
-        try{setLocal(key(),days);finishDay('Jornada guardada en este navegador.')}catch{$('dayFormMessage').textContent='No se pudo guardar. Revisa el espacio del navegador.'}
+        try{setLocal(key(),days);}catch{$('dayFormMessage').textContent='No se pudo guardar. Revisa el espacio del navegador.';return;}
+        if(shift.status==='valid')window.dispatchEvent(new CustomEvent('nufri:shift-saved',{detail:{start:a,end:b,minutes:mins===''?'':Number(mins),overnight:$('dayOvernight').checked}}));
+        finishDay('Jornada guardada en este navegador.');
       });
       function summary(){const {minutes,days,gross,expenseTotal,available}=getSummary(),total=minutes/60;
         $('hoursValue').textContent=`${fmtHours.format(total)} h`;$('daysValue').textContent=`${days} ${days===1?'jornada':'jornadas'}`;
@@ -486,8 +511,8 @@
       }
       $('clearBtn').addEventListener('click',()=>deletePeriod(Number(ys.value),Number(ms.value)));
       $('clearYearBtn').addEventListener('click',()=>deletePeriod(Number(ys.value)));
-      function changePeriod(){closeDay();resetExpense();render()}
-      window.addEventListener('nufri:scope',()=>{closeDay();resetExpense();expenseUndo=null;$('hourlyRate').value=readHourlyRate()??'';$('saveStatus').textContent='';render()});
+      function changePeriod(){closeDay();resetExpense();rememberUi();render()}
+      window.addEventListener('nufri:scope',()=>{closeDay();resetExpense();listFilter.value='all';listSearch.value='';expenseUndo=null;$('hourlyRate').value=readHourlyRate()??'';$('saveStatus').textContent='';render()});
       window.addEventListener('nufri:data',()=>{if(editingExpense&&!readExpenses().some(x=>x.id===editingExpense.id))resetExpense();render()});
       $('currentPeriodBtn')?.addEventListener('click',()=>{
         const now=new Date(), y=now.getFullYear();
@@ -503,5 +528,5 @@
         if(year<2026||year>2035)return;ys.value=String(year);ms.value=String(month);changePeriod();
       }
       $('prevMonth').onclick=()=>moveMonth(-1);$('nextMonth').onclick=()=>moveMonth(1);
-      ms.value='0';render();refresh();
+      const ui=readUiPreference();ys.value=String(ui.year);ms.value=String(ui.month);setView(ui.view,false);refresh();
     })();

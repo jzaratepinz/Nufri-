@@ -139,7 +139,8 @@
   </style>
   <link rel="stylesheet" href="./redesign.css?v=2">
   <link rel="stylesheet" href="./profile.css?v=3">
-  <link rel="stylesheet" href="./modern.css?v=5">
+  <link rel="stylesheet" href="./modern.css?v=6">
+  <link rel="stylesheet" href="./shift-favorites.css?v=6">
 </head>
 <body>
   <!-- Cabecera y menú de acciones de datos/perfil. -->
@@ -239,7 +240,13 @@
           <div class="calendar-month-nav" aria-label="Seleccionar mes"><button id="prevMonth" type="button" aria-label="Mes anterior" title="Mes anterior"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><label class="field">Mes<select id="monthSelect" aria-label="Mes"></select></label><label class="field">Año<select id="yearSelect" aria-label="Año"></select></label><span id="yearLabel" class="calendar-year" aria-label="Año actual" aria-live="polite" hidden>2027</span><button id="nextMonth" type="button" aria-label="Mes siguiente" title="Mes siguiente"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></div>
           <div class="view-toggle" role="group" aria-label="Vista de jornadas"><button id="calendarViewBtn" type="button" class="primary" aria-pressed="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v13H4zM4 11h16M8 4v5m8-5v5"/></svg><span>Calendario</span></button><button id="listViewBtn" type="button" aria-pressed="false"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Lista</span></button></div>
         </div>
-        <div id="calendarView" class="calendar-view" aria-label="Calendario del mes"></div><div class="table-wrap" id="listView" hidden><table><thead><tr><th scope="col">Fecha</th><th scope="col">Entrada</th><th scope="col">Salida</th><th scope="col">Pausa</th><th scope="col">Total (h)</th><th scope="col">Acción</th></tr></thead><tbody id="daysBody"></tbody></table></div>
+        <div id="calendarView" class="calendar-view" aria-label="Calendario del mes"></div><div id="listView" hidden>
+          <div class="journey-filters" role="group" aria-label="Filtrar lista de jornadas">
+            <label class="field">Mostrar<select id="listFilter"><option value="all">Todos los días</option><option value="recorded">Con registro</option><option value="blank">Sin registro</option></select></label>
+            <label class="field">Buscar en las notas<input id="listSearch" type="search" maxlength="100" placeholder="Ej. turno nocturno" autocomplete="off"></label>
+            <p id="listResult" role="status" aria-live="polite"></p>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th scope="col">Fecha</th><th scope="col">Entrada</th><th scope="col">Salida</th><th scope="col">Pausa</th><th scope="col">Total (h)</th><th scope="col">Acción</th></tr></thead><tbody id="daysBody"></tbody></table></div></div>
         <div class="nufri-legend" aria-label="Estados del calendario"><span class="legend-done">Con jornada</span><span class="legend-note">Con nota</span><span class="legend-today">Hoy</span><span class="legend-rest">Domingo</span></div>
         <div class="hint">Selecciona un día para registrar o editar la jornada.</div>
       </section>
@@ -261,7 +268,7 @@
         </section>
       </aside>
     </div>
-    <dialog id="dayDialog" class="day-dialog" aria-labelledby="dayDialogTitle"><form id="dayForm"><div class="day-dialog-head"><div><h2 id="dayDialogTitle">Jornada</h2><p id="dayDialogDate"></p></div><button type="button" id="closeDayDialog" class="icon-close" aria-label="Cerrar">×</button></div><label class="field" id="dayPickerLabel" hidden>Día del mes<select id="dayPicker" aria-label="Día del mes"></select></label><div class="day-time-fields"><label class="field">Entrada<input id="dayEntry" type="time" step="60"></label><label class="field">Salida<input id="dayExit" type="time" step="60"></label></div><label class="day-overnight"><input id="dayOvernight" type="checkbox"> Termina al día siguiente</label><label class="field">Pausa no remunerada (minutos)<input id="dayLunch" type="number" min="0" max="1439" step="1" inputmode="numeric" placeholder="Ej. 30"><small class="profile-note">Se descuenta del tiempo trabajado. Puedes dejarla vacía si no hubo pausa.</small></label><label class="field">Observaciones<textarea id="dayObservation" maxlength="500" rows="3" placeholder="Añade una nota sobre esta jornada"></textarea></label><div class="day-live"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-13v4l3 2"/></svg><div><b>Horas trabajadas</b><span id="dayHoursPreview" aria-live="polite">Completa entrada y salida.</span></div></div><div id="dayFormMessage" class="profile-message" role="status" aria-live="polite"></div><div class="day-dialog-actions"><button type="button" id="dayRemove" class="expense-delete" hidden>Eliminar día</button><button type="button" id="cancelDayDialog">Cancelar</button><button type="submit" class="primary">Guardar jornada</button></div></form></dialog>
+    <dialog id="dayDialog" class="day-dialog" aria-labelledby="dayDialogTitle"><form id="dayForm"><div class="day-dialog-head"><div><h2 id="dayDialogTitle">Jornada</h2><p id="dayDialogDate"></p></div><button type="button" id="closeDayDialog" class="icon-close" aria-label="Cerrar">×</button></div><label class="field" id="dayPickerLabel" hidden>Día del mes<select id="dayPicker" aria-label="Día del mes"></select></label><div id="shiftFavorites"></div><div class="day-time-fields"><label class="field">Entrada<input id="dayEntry" type="time" step="60"></label><label class="field">Salida<input id="dayExit" type="time" step="60"></label></div><label class="day-overnight"><input id="dayOvernight" type="checkbox"> Termina al día siguiente</label><label class="field">Pausa no remunerada (minutos)<input id="dayLunch" type="number" min="0" max="1439" step="1" inputmode="numeric" placeholder="Ej. 30"><small class="profile-note">Se descuenta del tiempo trabajado. Puedes dejarla vacía si no hubo pausa.</small></label><label class="field">Observaciones<textarea id="dayObservation" maxlength="500" rows="3" placeholder="Añade una nota sobre esta jornada"></textarea></label><div class="day-live"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-13v4l3 2"/></svg><div><b>Horas trabajadas</b><span id="dayHoursPreview" aria-live="polite">Completa entrada y salida.</span></div></div><div id="dayFormMessage" class="profile-message" role="status" aria-live="polite"></div><div class="day-dialog-actions"><button type="button" id="dayRemove" class="expense-delete" hidden>Eliminar día</button><button type="button" id="cancelDayDialog">Cancelar</button><button type="submit" class="primary">Guardar jornada</button></div></form></dialog>
     <details class="legal" aria-labelledby="legalTitle">
       <summary id="legalTitle">Referencias laborales · España</summary>
       <div class="legal-content">
@@ -282,8 +289,9 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="./nufri-config.js?v=2"></script>
   <script defer src="./nufri-rules.js?v=2"></script>
-  <script defer src="./auth.js?v=3"></script>
-  <script defer src="./attendance.js?v=5"></script>
+  <script defer src="./auth.js?v=6"></script>
+  <script defer src="./attendance.js?v=6"></script>
+  <script defer src="./shift-favorites.js?v=6"></script>
   <script defer src="./register-worker.js?v=2"></script>
 </body>
 </html>
