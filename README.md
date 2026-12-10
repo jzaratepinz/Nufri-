@@ -90,3 +90,36 @@ El tablero usa la paleta Obsidiana y acero (negro, gris y blanco) y respeta el m
 - Nufri recuerda el último mes y si elegiste Calendario o Lista, en este navegador. En la primera visita abre el mes actual si está dentro de los años disponibles.
 - **Lista → Mostrar** permite ver todos los días, solo días con registro (incluye observaciones) o solo los días sin registro. **Buscar en las notas** no distingue mayúsculas ni tildes. Los filtros no cambian el resumen ni los archivos de exportación.
 - En el editor, **Turnos rápidos** copia las horas y la pausa de la última jornada guardada o de un favorito de día o noche. Los ejemplos se pueden reemplazar en **Configurar favoritos**. No se copia la fecha ni la nota, y no se registra una jornada hasta pulsar **Guardar jornada**. Los favoritos quedan separados por espacio de invitado/cuenta y no forman parte del respaldo de jornadas.
+
+### Cómo está organizada la aplicación
+
+GitHub Pages sirve el sitio estático desde la raíz de `main` bajo `/Nufri-/`. No instala ni despliega la base de datos: Supabase mantiene la autenticación, la sincronización y los permisos por separado. El navegador usa configuración de cliente; no incluir secretos ni claves de servicio en los archivos publicados.
+
+| Área | Archivo |
+| --- | --- |
+| Estructura del tablero y formularios | `index.html` |
+| Estilos | `base.css` (base), `redesign.css` (distribución), `modern.css` (Obsidiana y acero), `profile.css` y `shift-favorites.css` (componentes) |
+| Jornadas, calendario, Lista, gastos y resumen | `attendance.js` |
+| Importación Excel, respaldo/restauración JSON, descarga CSV y acciones de datos | `attendance-files.js` |
+| Reglas de horas, resumen y claves de periodos | `nufri-rules.js` |
+| Perfil, identidad, acceso y sincronización de cuentas | `auth.js` y `nufri-config.js` |
+| Turnos rápidos y favoritos | `shift-favorites.js` |
+| Solicitud y cambio de contraseña | `forgot-password.html` / `reset-password.html`, con `recovery.css`, `recovery-common.js` y sus scripts específicos |
+| Acceso sin conexión | `manifest.webmanifest`, `register-worker.js` y `service-worker.js` |
+
+No hace falta separar cada botón en un archivo. Los ficheros externos agrupan responsabilidades que cambian juntas; se conservan los ID y las rutas de GitHub Pages. La caché solo incluye archivos públicos del tablero. Recuperación, datos privados y solicitudes a Supabase no están en esa lista.
+
+### Verificación antes de publicar
+
+1. Ejecutar `node --test tests/auth.test.cjs tests/data-import.cjs tests/structure.cjs`.
+2. Con Playwright y navegador instalados: `node tests/browser.cjs`. Sirve una copia local bajo `/Nufri-/` para detectar rutas que se rompan en GitHub Pages. No usa cuentas reales. Se puede pasar `CHROMIUM_PATH` y, con WebKit instalado, `NUFRI_WEBKIT=1`.
+3. Si cambia un recurso cacheado, actualizar la versión en HTML y en el service worker. La prueba de estructura verifica que la lista contiene todos los recursos locales del tablero, que no haya IDs duplicados y que los flujos de cuenta no queden cacheados.
+4. Verificar que GitHub Pages responde y sirve los mismos archivos y versiones del commit publicado. La cámara de iPhone y el correo/Supabase reales requieren una prueba aparte autorizada.
+
+### Oportunidades pendientes
+
+- **Primero, sincronización legible:** mostrar mes, día y valores distintos en el conflicto antes de que la persona elija; conservar una copia recuperable de la versión descartada. Probar dos dispositivos editando días diferentes y el mismo día. Es una mejora del flujo de datos, no parte de la separación de archivos.
+- **Evitar perder borradores:** avisar antes de cerrar o cambiar de día cuando hay campos modificados. Separar «Guardar», «Cancelar» y «Eliminar» sin depender solo del color.
+- **Unificar la apariencia instalada:** la pantalla de inicio ya usa Obsidiana y acero, pero el color inicial y el icono de la PWA aún conservan la identidad antigua. Probar el icono renovado en iPhone/Android sin cambiar los datos.
+- **Revisar cálculos por semana real:** dar una vista lunes–domingo que cruce de mes, sin alterar los subtotales mensuales. Agregar pruebas de fin de mes y de turnos que cruzan medianoche.
+- **Ampliar la verificación:** prueba automatizada en Chromium y WebKit por commit, dependencias con versiones fijadas y prueba en iPhone físico. Si la app supera el tamaño actual, dividir identidad/perfil y sincronización en módulos separados, sin cambiar los permisos ni el formato de los datos.

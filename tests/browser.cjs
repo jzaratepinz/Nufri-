@@ -2,9 +2,11 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs'), path=require('node:path'), http=require('node:http');
 const {chromium,webkit,devices}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
-const root=path.resolve(__dirname,'..');
+const root=path.resolve(__dirname,'..'), base='/Nufri-/';
 const server=http.createServer((req,res)=>{
- const p=new URL(req.url,'http://localhost').pathname, name=p==='/'?'index.html':p.slice(1);
+ const p=new URL(req.url,'http://localhost').pathname;
+ if(!p.startsWith(base))return res.writeHead(404).end();
+ const name=p.slice(base.length)||'index.html';
  if(!/^[\w.-]+$/.test(name))return res.writeHead(404).end();
  const type={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml'};
  try{res.writeHead(200,{'content-type':type[path.extname(name)]||'application/json'});res.end(fs.readFileSync(path.join(root,name)));}
@@ -12,7 +14,7 @@ const server=http.createServer((req,res)=>{
 });
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
- const origin='http://127.0.0.1:'+server.address().port, wk=process.env.NUFRI_WEBKIT==='1';
+ const origin='http://127.0.0.1:'+server.address().port, app=origin+base, wk=process.env.NUFRI_WEBKIT==='1';
  const browser=wk?await webkit.launch():await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
  try {
  for(const [width,height,scheme] of [[320,650,'light'],[390,844,'dark'],[1280,900,'light']]){
@@ -27,7 +29,7 @@ const server=http.createServer((req,res)=>{
    return r.abort();
   });
   await page.clock.setFixedTime(new Date(2027,0,7,12));
-  await page.goto(origin);
+  await page.goto(app);
   assert.equal(await page.locator('html').getAttribute('data-palette'),'acero');
   await page.locator('#calendarView button').first().waitFor();
   await page.waitForFunction(()=>document.querySelector('#rateValue').textContent.includes('4.500'));
@@ -100,6 +102,22 @@ const server=http.createServer((req,res)=>{
   const event=page.waitForEvent('download');await page.locator('#backupBtn').click();
   const file=await event;const content=JSON.parse(fs.readFileSync(await file.path(),'utf8'));
   assert(/nocturno/.test(JSON.stringify(content)));
+  await page.locator('#dataMenu summary').click();
+  const csvEvent=page.waitForEvent('download');await page.locator('#exportBtn').click();
+  const csv=fs.readFileSync(await (await csvEvent).path(),'utf8');
+  assert.match(csv,/Turno nocturno/);assert.match(csv,/Prueba comida/);
+  const backupFile={name:'respaldo.json',mimeType:'application/json'};
+  const asFile=data=>({...backupFile,buffer:Buffer.from(JSON.stringify(data))});
+  const key='nufri-jornada-v1-2027-0';
+  const bad={...content,records:{...content.records,[key]:{'4':['22:00','06:00','-0.5','Inválida']}}};
+  await page.locator('#restoreFile').setInputFiles(asFile(bad));
+  await page.waitForFunction(()=>document.querySelector('#toast').textContent.includes('Enero 2027, día 4'));
+  assert.match(await page.locator('#hoursValue').innerText(),/7,67 h/);
+  await page.locator('#dataMenu summary').click();page.once('dialog',d=>d.accept());
+  await page.locator('#clearBtn').click();await page.waitForFunction(()=>document.querySelector('#hoursValue').textContent.includes('0,00'));
+  page.once('dialog',d=>d.accept());await page.locator('#restoreFile').setInputFiles(asFile(content));
+  await page.waitForFunction(()=>document.querySelector('#hoursValue').textContent.includes('7,67'));
+  assert.match(await page.locator('#expensesValue').innerText(),/4,00/);
   await page.locator('#yearSelect').selectOption('2028');await page.locator('#monthSelect').selectOption('1');
   assert.match(await page.locator('#monthTitle').innerText(),/Febrero de 2028/);
   assert.equal(await page.locator('#daysBody button[data-day="29"]').count(),1);
@@ -118,21 +136,22 @@ const server=http.createServer((req,res)=>{
  }
  const recovery=await browser.newPage();
  await recovery.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.fulfill({contentType:'text/javascript',body:'window.supabase={createClient(){return {auth:{onAuthStateChange(cb){setTimeout(()=>cb(location.hash?"PASSWORD_RECOVERY":"SIGNED_IN",{user:{id:"test"}}),30)},getSession:async()=>({data:{session:{user:{id:"test"}}}})}}}}'}));
- await recovery.goto(origin+'/reset-password.html');
+ await recovery.goto(app+'reset-password.html');
  await recovery.locator('#invalidPanel').waitFor({state:'visible'});
  assert(await recovery.locator('#resetPanel').isHidden());
- await recovery.goto(origin+'/reset-password.html?demo=1#type=recovery');
+ await recovery.goto(app+'reset-password.html?demo=1#type=recovery');
  await recovery.locator('#resetPanel').waitFor({state:'visible'});
  console.log('Recovery: ordinary session rejected; mock recovery event enables the form.');
  if(!wk){
   const offline=await browser.newPage();
   await offline.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());
-  await offline.goto(origin);await offline.evaluate(()=>navigator.serviceWorker.ready);
+  await offline.goto(app);await offline.evaluate(()=>navigator.serviceWorker.ready);
   await offline.waitForFunction(()=>navigator.serviceWorker.controller!==null);
   await offline.context().setOffline(true);
   await offline.reload();await offline.locator('#calendarView button').first().waitFor();
-  const entries=await offline.evaluate(async()=>(await (await caches.open('nufri-static-v6')).keys()).map(x=>new URL(x.url).pathname));
-  assert(entries.includes('/attendance.js')&&entries.includes('/profile.css')&&entries.includes('/modern.css')&&entries.includes('/shift-favorites.js')&&entries.includes('/shift-favorites.css')&&!entries.includes('/reset-password.html'));
+  const entries=await offline.evaluate(async()=>(await (await caches.open('nufri-static-v7')).keys()).map(x=>new URL(x.url).pathname.slice('/Nufri-/'.length)));
+  for(const name of ['index.html','base.css','attendance-files.js','attendance.js','profile.css','modern.css','shift-favorites.js','shift-favorites.css','register-worker.js'])assert(entries.includes(name),name+' no está en caché');
+  assert(entries.every(name=>!name.startsWith('recovery-')&&!name.endsWith('-password.html')));
   console.log('Offline reload: static shell opens and recovery pages are not cached.');
   await offline.close();
  }

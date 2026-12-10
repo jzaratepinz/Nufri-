@@ -1,0 +1,68 @@
+/* Isolated styles for the request and reset pages, in the Obsidiana y acero palette. */
+:root {
+  color-scheme: light;
+  --ink: #232629;
+  --muted: #4f565a;
+  --line: #73797d;
+  --paper: #eff0ef;
+  --surface: #fff;
+  --field: #fff;
+  --accent: #303539;
+  --on-accent: #fff;
+  --focus: #4d5256;
+  --error: #9c3020;
+  --ok: #24613f;
+  --shadow: 0 16px 42px #171a1e17;
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --ink: #f4f5f3;
+    --muted: #c8ccca;
+    --line: #83898b;
+    --paper: #101112;
+    --surface: #1d1f21;
+    --field: #242728;
+    --accent: #e3e7e4;
+    --on-accent: #202325;
+    --focus: #e3e7e4;
+    --error: #ffad87;
+    --ok: #a4dfb9;
+    --shadow: 0 16px 42px #0005;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 18px;
+  display: grid;
+  place-items: center;
+  background: var(--paper);
+  color: var(--ink);
+}
+main {
+  width: min(100%, 440px);
+  padding: clamp(18px, 6vw, 26px);
+  overflow-wrap: anywhere;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}
+.brand { margin: 0 0 8px; color: var(--accent); font-size: 13px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+h1 { margin: 0 0 8px; font-size: 24px; line-height: 1.2; }
+p { margin: 0 0 18px; color: var(--muted); }
+label { display: grid; gap: 7px; margin: 12px 0; color: var(--muted); font-size: 14px; font-weight: 650; }
+input { width: 100%; min-width: 0; min-height: 48px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: var(--ink); font: inherit; font-size: 16px; }
+:is(input, button, a):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+button, a { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 46px; margin-top: 10px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-weight: 700; text-align: center; text-decoration: none; }
+button { background: var(--accent); border-color: var(--accent); color: var(--on-accent); cursor: pointer; }
+button:disabled { opacity: .65; cursor: wait; }
+a { color: var(--accent); }
+.message { min-height: 22px; margin: 14px 0 0; font-size: 14px; color: var(--muted); }
+.message.error { color: var(--error); }
+.message.ok { color: var(--ok); }
