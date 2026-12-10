@@ -75,3 +75,8 @@ El proyecto y su código se atribuyen a **Jhon Zarate**. El aviso de copyright i
 - Con sesión iniciada, abre **Mi perfil** desde el avatar de la cabecera. El lápiz ofrece elegir una foto o archivo, tomar una foto en dispositivos táctiles compatibles o quitar una foto existente. JPG y PNG hasta 8 MB son las opciones recomendadas; la compatibilidad con otros formatos depende del navegador. La foto se recorta y guarda primero en el espacio actual; el indicador de sincronización informa del envío a la nube.
 - **Editar nombre** cambia el nombre visible. **Cambiar contraseña** pide escribir la nueva contraseña dos veces; el perfil no guarda esos campos como parte de sus datos locales.
 - La sección **Administrar cuentas** sigue disponible solo para administradores. Esta actualización no requiere cambios de configuración ni migraciones SQL en Supabase.
+
+### Correcciones de importación y respaldo
+
+- Al reimportar Excel, la vista previa muestra el importe anterior y el nuevo para los gastos de Excel que coincidan en mes y categoría. El cambio se aplica solo al confirmar, incluso si ese importe se editó en Nufri. Los demás gastos y sus descripciones se conservan. Si dejas vacía la celda de Mercado o Vuelo, el gasto existente no cambia; si escribes cero, verás una propuesta para quitarlo.
+- Un respaldo JSON se valida completo antes de restaurar. Se admiten turnos nocturnos y notas sin horas. Si una jornada tiene horas iguales o incompletas, o una pausa inválida, se muestra el mes y día y no se reemplaza ningún dato. Guarda el archivo original para revisar el registro señalado o prueba otro respaldo.

@@ -7,6 +7,7 @@ const path=require('node:path');
 const vm=require('node:vm');
 const test=require('node:test');
 const source=fs.readFileSync(process.env.NUFRI_ATTENDANCE_JS || path.join(__dirname,'../attendance.js'),'utf8');
+const rulesSource=fs.readFileSync(path.join(__dirname,'../nufri-rules.js'),'utf8');
 const begin=source.indexOf('      // Excel analysis');
 const end=source.indexOf("      $('restoreFile')?.addEventListener",begin);
 assert(begin>=0&&end>begin);
@@ -17,19 +18,14 @@ const fakeXlsx={utils:{sheet_to_json:s=>s},SSF:{parse_date_code:()=>null}};
 function harness(seed={}){
   const values=new Map(Object.entries(seed)), calls={applied:[],confirm:[],fetchScript:[],toast:[]};
   const el=new Map();
-  let context='guest';
+  let context='guest', canApply=true;
   const stubElement=id=>{if(!el.has(id))el.set(id,{value:'',addEventListener(n,fn){this[n]=fn;},click(){}});return el.get(id)};
   const h={months,$:stubElement,ys:{value:'2027'},ms:{value:'0'},render(){},setTimeout,clearTimeout,
     document:{createElement:()=>({remove(){}}),head:{append(script){calls.fetchScript.push(script);queueMicrotask(()=>script.onerror())}}},
-    confirm(text){calls.confirm.push(text);return true},showActionToast(msg){calls.toast.push(msg)},
-    window:{XLSX:fakeXlsx,NufriRules:{evaluateShift(a,b,p){
-      const parse=s=>s.split(':').reduce((m,i)=>m*60+Number(i),0);
-      let minutes=parse(b)-parse(a);if(minutes<0)minutes+=1440;
-      minutes-=Number(p||0)*60;
-      return minutes>0?{status:'valid',workedMinutes:minutes}:{status:'invalid',reason:'Pausa inválida'};
-    }},NufriStore:{scope:()=>context,getItem:key=>values.has(key)?values.get(key):null,apply(changes){calls.applied.push(changes);for(const [key,v] of Object.entries(changes))v===null?values.delete(key):values.set(key,v);}}}};
-  vm.createContext(h);vm.runInContext(block+'\nthis.qa={parseExcelImport,planExcel,planRestore,handleDataFile,loadXlsx};',h);
-  return{...h.qa,context:h,el:stubElement,values,calls,changeScope:s=>context=s};
+    confirm(text){calls.confirm.push(text);return canApply},showActionToast(msg){calls.toast.push(msg)},
+    window:{XLSX:fakeXlsx,NufriStore:{scope:()=>context,getItem:key=>values.has(key)?values.get(key):null,apply(changes){calls.applied.push(changes);for(const [key,v] of Object.entries(changes))v===null?values.delete(key):values.set(key,v);}}}};
+  vm.createContext(h);vm.runInContext(rulesSource,h);vm.runInContext(block+'\nthis.qa={parseExcelImport,planExcel,planRestore,handleDataFile,loadXlsx};',h);
+  return{...h.qa,context:h,el:stubElement,values,calls,changeScope:s=>context=s,confirm:value=>canApply=value};
 }
 function sheet(rows,total,extras=[]){return[['Hora',10],['Total horas',total],...extras,['Fecha','Entrada','Salida','Almuerzo','Observaciones'],...rows];}
 function book(sheets){return{SheetNames:Object.keys(sheets),Sheets:sheets};}
@@ -77,3 +73,35 @@ test('failed sheet loader is retryable',async()=>{
   assert.equal(h.calls.fetchScript.length,2);
 });
 
+
+test('Excel previews, cancels, then updates only the matched expense',async()=>{
+  const e='nufri-expenses-v1-2027-0';
+  const row={id:'excel-2027-0-mercado',category:'Mercado',description:'Mi nota manual',amount:10};
+  const unrelated={id:'personal-1',category:'Mercado',description:'Compra manual',amount:4};
+  const h=harness({[e]:JSON.stringify([row,unrelated])});
+  const load=(extra)=>{h.context.window.XLSX={...fakeXlsx,read:()=>book({Enero:sheet([['07/01/2027','08:00','12:00',0]],4,extra)})};h.el('importFile').files=[{name:'fixture.xlsx',size:2,arrayBuffer:async()=>new ArrayBuffer(2)}];};
+  load([['Mercado',20]]);h.confirm(false);
+  await h.handleDataFile('excel');
+  assert.match(h.calls.confirm[0],/10,00.*→.*20,00/);assert.match(h.calls.confirm[0],/incluso si los editaste/);assert.equal(h.calls.applied.length,0);
+  h.confirm(true);load([['Mercado',20]]);await h.handleDataFile('excel');
+  assert.deepEqual(JSON.parse(h.values.get(e)),[{...row,amount:20},unrelated]);
+  load([]);await h.handleDataFile('excel');assert.match(h.calls.toast.at(-1),/No hay cambios/);
+  load([['Mercado',0]]);await h.handleDataFile('excel');
+  assert.match(h.calls.confirm.at(-1),/20,00.*→ quitar/);assert.deepEqual(JSON.parse(h.values.get(e)),[unrelated]);
+});
+
+test('JSON rejects invalid shifts without altering any month and preserves valid old rows',async()=>{
+  const jan=k(2027,0),feb=k(2027,1);
+  const original=JSON.stringify({'19':['07:00','12:00','0','Original']});
+  const h=harness({[jan]:original,[feb]:original});
+  const load=(row)=>{h.el('restoreFile').files=[{name:'qa.json',size:3,text:async()=>JSON.stringify({format:'nufri-attendance',version:1,records:{[jan]:{'7':['22:00','06:00',.5,'Turno nocturno'],'8':['','','','Solo nota'],'9':['','','']},[feb]:{'4':row}}})}];};
+  for(const row of [['08:00','16:00','-0.5'],['08:00','16:00','8'],['08:00','08:00',''],['08:00','',''],['','','1'],['08:00','16:00',null]]){
+    load(row);await h.handleDataFile('restore');
+    assert.match(h.calls.toast.at(-1),/Febrero 2027, día 4/);
+    assert.equal(h.calls.applied.length,0);assert.equal(h.calls.confirm.length,0);assert.equal(h.values.get(jan),original);assert.equal(h.values.get(feb),original);
+  }
+  load(['08:00','16:00','1']);await h.handleDataFile('restore');
+  assert.equal(h.calls.applied.length,1);
+  assert.equal(JSON.parse(h.values.get(jan))['8'][3],'Solo nota');
+  assert.equal(JSON.parse(h.values.get(jan))['7'][2],.5);
+});

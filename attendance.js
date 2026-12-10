@@ -316,38 +316,51 @@
           const expenses=[];
           for(const [label,category,id] of [['Vuelo','Viajes','vuelo'],['Mercado','Mercado','mercado']]){
             const v=readTotal(label),amount=number(v);if(has(v)&&(amount==null||amount<0))throw new Error(sheetName+': importe no válido en '+label+'.');
-            if(amount>0)expenses.push({id:'excel-'+destinationYear+'-'+month+'-'+id,category,description:label+' (Excel)',amount});
+            if(amount!==null)expenses.push({id:'excel-'+destinationYear+'-'+month+'-'+id,category,description:label+' (Excel)',amount});
           }
           if(has(readTotal('Sueldo'))&&(salary==null||salary<0))throw new Error(sheetName+': sueldo no válido.');
           const adjustment=salary==null?0:Number((salary-calculated*wage).toFixed(2));
-          if(adjustment<-.005)expenses.push({id:'excel-'+destinationYear+'-'+month+'-ajuste',category:'Otros',description:'Ajuste del sueldo (Excel)',amount:-adjustment});
+          if(salary!==null)expenses.push({id:'excel-'+destinationYear+'-'+month+'-ajuste',category:'Otros',description:'Ajuste del sueldo (Excel)',amount:Math.max(0,-adjustment)});
           result[month]={days,wage,expenses};
         }
         if(!Object.keys(result).length)throw new Error('No encontré hojas mensuales con columnas Fecha, Entrada, Salida y Almuerzo.');
         return result;
       }
       function planExcel(monthRows,year){
-        const changes={},details=[];let collisions=0;
+        const changes={},details=[];let collisions=0, expenseCollisions=0;
+        const formatAmount=new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'});
         for(const [m,row] of Object.entries(monthRows)){
           const dk=periodKey('jornada',year,m),ek=periodKey('expenses',year,m),wk=periodKey('settings-v1-hourly-rate',year,m);
           const days=readJSON(dk,{}),expenses=readJSON(ek,[]),oldRate=readJSON(wk,null);
           if(!plain(days)||!Array.isArray(expenses))throw new Error(months[m]+': hay datos locales con formato desconocido; no se han modificado.');
-          let add=0,update=0,addedExpenses=0;
+          let add=0,update=0,addedExpenses=0,changedExpenses=0;
+          const expenseChanges=[];
           for(const [day,newRow] of Object.entries(row.days)){
             const old=days[day],next=[...newRow];if(!next[3])next[3]=old?.[3]||'';
             if(!old)add++;else if(JSON.stringify([old[0]??'',old[1]??'',old[2]??'',old[3]??''])!==JSON.stringify(next))update++;
             days[day]=next;
           }
-          const ids=new Set(expenses.map(item=>item.id));
-          for(const item of row.expenses)if(!ids.has(item.id)){expenses.push(item);ids.add(item.id);addedExpenses++;}
+          // Match only known Excel entries by their stable month-and-category id.
+          // Blank cells produce no entry; an explicit zero is a proposed removal.
+          for(const item of row.expenses){
+            const i=expenses.findIndex(saved=>saved?.id===item.id);
+            if(i<0){if(item.amount>0){expenses.push(item);addedExpenses++;}continue;}
+            const previous=expenses[i], oldAmount=Number(previous.amount);
+            if(oldAmount===item.amount)continue;
+            if(item.amount===0)expenses.splice(i,1);
+            else expenses[i]={...previous,amount:item.amount};
+            changedExpenses++;
+            expenseChanges.push('  · '+item.description+': '+formatAmount.format(oldAmount)+' → '+(item.amount===0?'quitar':formatAmount.format(item.amount)));
+          }
           const rateChanged=oldRate!==null&&oldRate!==row.wage;
-          collisions+=update+(rateChanged?1:0);
+          collisions+=update+changedExpenses+(rateChanged?1:0);expenseCollisions+=changedExpenses;
           if(add||update)changes[dk]=JSON.stringify(days);
           if(oldRate!==row.wage)changes[wk]=JSON.stringify(row.wage);
-          if(addedExpenses)changes[ek]=JSON.stringify(expenses);
-          details.push(months[m]+': '+add+' nuevas, '+update+' a actualizar, '+addedExpenses+' gastos nuevos'+(rateChanged?', cambia la tarifa':oldRate===null?', añade tarifa':''));
+          if(addedExpenses||changedExpenses)changes[ek]=JSON.stringify(expenses);
+          details.push(months[m]+': '+add+' nuevas, '+update+' a actualizar, '+addedExpenses+' gastos nuevos, '+changedExpenses+' gastos de Excel a modificar'+(rateChanged?', cambia la tarifa':oldRate===null?', añade tarifa':''));
+          details.push(...expenseChanges);
         }
-        return{changes,details,collisions};
+        return{changes,details,collisions,expenseCollisions};
       }
       function validateBackupRecord(k,v){
         if(k===LEGACY_RATE){if(!rateValid(v))throw new Error('Tarifa anterior no válida.');return;}
@@ -365,10 +378,16 @@
         }
         if(!plain(v))invalid();
         for(const [d,row] of Object.entries(v)){
-          if(String(+d)!==d||!validDay(y,m,+d)||!Array.isArray(row)||row.length<3||row.length>4||[row[0],row[1]].some(t=>t!==''&&!withinTime(t)))invalid();
-          const pause=row[2];
-          if(pause!==''&&!(typeof pause==='number'&&Number.isFinite(pause)||typeof pause==='string'&&/^-?(?:\d+\.?\d*|\.\d+)$/.test(pause)&&Number.isFinite(Number(pause))))invalid();
-          if(row[3]!==undefined&&(typeof row[3]!=='string'||row[3].length>2000))invalid();
+          const invalidDay=reason=>{throw new Error(months[m]+' '+y+', día '+d+': '+reason);};
+          if(String(+d)!==d||!validDay(y,m,+d)||!Array.isArray(row)||row.length<3||row.length>4||[row[0],row[1]].some(t=>t!==''&&!withinTime(t)))invalidDay('fecha o formato de jornada no válido.');
+          const [start,end,pause,note]=row;
+          if(pause!==''&&typeof pause!=='number'&&typeof pause!=='string')invalidDay('pausa no válida.');
+          if(note!==undefined&&(typeof note!=='string'||note.length>2000))invalidDay('observación no válida.');
+          // A blank legacy row or a note without hours is not a worked shift.
+          if(start===''&&end===''&&pause==='')continue;
+          const shift=window.NufriRules.evaluateShift(start,end,pause);
+          if(shift.status!=='valid')invalidDay(shift.reason);
+
         }
       }
       function planRestore(backup){
@@ -408,7 +427,7 @@
             if(Number(ys.value)!==year||String(ms.value)!==periodText)throw new Error('Cambió el periodo seleccionado. Vuelve a seleccionar el archivo.');
             const entries=parseExcelImport(xlsx,workbook,year);monthList=Object.keys(entries);
             plan=planExcel(entries,year);
-            message='Archivo: '+file.name+'\nAño destino: '+year+'\n\n'+plan.details.join('\n')+'\n\n'+(plan.collisions?'Hay '+plan.collisions+' cambios sobre datos existentes. Revisa el periodo antes de continuar.\n':'')+'Las jornadas y gastos no incluidos se conservan. ¿Aplicar?';
+            message='Archivo: '+file.name+'\nAño destino: '+year+'\n\n'+plan.details.join('\n')+'\n\n'+(plan.collisions?'Hay '+plan.collisions+' cambios sobre datos existentes. Revisa el periodo antes de continuar.\n':'')+(plan.expenseCollisions?'Los importes indicados de gastos de Excel se cambiarán, incluso si los editaste desde Nufri.\n':'')+'Las jornadas y gastos no incluidos se conservan. ¿Aplicar?';
           }else{
             const payload=JSON.parse(await file.text());assertScope(stamp);plan=planRestore(payload);
             message='Respaldo: '+file.name+'\n'+plan.periods.size+' meses, '+plan.counts.jornada+' jornadas, '+plan.counts.expenses+' gastos y '+plan.counts.rates+' tarifas.\n'+(plan.overwritten?plan.overwritten+' conjuntos existentes se reemplazarán completos (jornadas, gastos o tarifa de un mismo mes).\n':'')+'Los demás conjuntos no cambian. ¿Restaurar en el espacio actual?';
