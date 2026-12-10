@@ -27,11 +27,15 @@ const server=http.createServer((req,res)=>{
    return r.abort();
   });
   await page.goto(origin);
+  assert.equal(await page.locator('html').getAttribute('data-palette'),'acero');
   await page.locator('#calendarView button').first().waitFor();
   await page.waitForFunction(()=>document.querySelector('#rateValue').textContent.includes('4.500'));
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   if(width<700)assert((await page.locator('#calendarView').boundingBox()).y<700);
   assert(await page.locator('#yearSelect').isVisible());
+  const menuBounds=await page.locator('#dataMenu summary').boundingBox(),profileBounds=await page.locator('#profileTrigger').boundingBox();
+  assert(menuBounds.x+menuBounds.width<=profileBounds.x+1);
+  assert.match(await page.locator('#monthSelect').evaluate(e=>getComputedStyle(e).backgroundImage),/linear-gradient/);
   await page.locator('#quickRegister').click();
   await page.locator('#dayPicker').selectOption('4');
   await page.locator('#dayEntry').fill('22:00');
@@ -43,6 +47,7 @@ const server=http.createServer((req,res)=>{
   assert.match(await page.locator('#dayFormMessage').innerText(),/día siguiente/);
   await page.locator('#dayOvernight').check();
   await page.locator('#dayLunch').fill('20');
+  assert.match(await page.locator('#dayHoursPreview').innerText(),/7,67 h netas/);
   await page.locator('#dayObservation').fill('Turno nocturno');
   await page.getByRole('button',{name:'Guardar jornada'}).click();
   await page.locator('#dayDialog').waitFor({state:'hidden'});
@@ -90,8 +95,8 @@ const server=http.createServer((req,res)=>{
   await offline.waitForFunction(()=>navigator.serviceWorker.controller!==null);
   await offline.context().setOffline(true);
   await offline.reload();await offline.locator('#calendarView button').first().waitFor();
-  const entries=await offline.evaluate(async()=>(await (await caches.open('nufri-static-v4')).keys()).map(x=>new URL(x.url).pathname));
-  assert(entries.includes('/attendance.js')&&entries.includes('/profile.css')&&!entries.includes('/reset-password.html'));
+  const entries=await offline.evaluate(async()=>(await (await caches.open('nufri-static-v5')).keys()).map(x=>new URL(x.url).pathname));
+  assert(entries.includes('/attendance.js')&&entries.includes('/profile.css')&&entries.includes('/modern.css')&&!entries.includes('/reset-password.html'));
   console.log('Offline reload: static shell opens and recovery pages are not cached.');
   await offline.close();
  }

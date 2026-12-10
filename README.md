@@ -80,3 +80,7 @@ El proyecto y su código se atribuyen a **Jhon Zarate**. El aviso de copyright i
 
 - Al reimportar Excel, la vista previa muestra el importe anterior y el nuevo para los gastos de Excel que coincidan en mes y categoría. El cambio se aplica solo al confirmar, incluso si ese importe se editó en Nufri. Los demás gastos y sus descripciones se conservan. Si dejas vacía la celda de Mercado o Vuelo, el gasto existente no cambia; si escribes cero, verás una propuesta para quitarlo.
 - Un respaldo JSON se valida completo antes de restaurar. Se admiten turnos nocturnos y notas sin horas. Si una jornada tiene horas iguales o incompletas, o una pausa inválida, se muestra el mes y día y no se reemplaza ningún dato. Guarda el archivo original para revisar el registro señalado o prueba otro respaldo.
+
+### Apariencia y navegación
+
+El tablero usa la paleta Obsidiana y acero (negro, gris y blanco) y respeta el modo claro u oscuro del dispositivo. Los selectores de mes, año y categoría siguen usando el control nativo, con estilos unificados. Calendario y Lista abren el mismo editor; el calendario distingue hoy, notas, jornadas con horas y domingos. El editor muestra las horas netas antes de guardar y usa la misma validación que el guardado. Descargas, importaciones y eliminaciones están separadas dentro de Acciones.

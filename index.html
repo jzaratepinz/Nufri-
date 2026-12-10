@@ -1,10 +1,10 @@
 <!doctype html>
 <!-- © 2026 Jhon Zarate. Aplicación de registro de jornadas Nufri. -->
-<html lang="es">
+<html lang="es" data-palette="acero">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#123229">
+  <meta name="theme-color" content="#25282b">
   <meta name="apple-mobile-web-app-title" content="Nufri">
   <link rel="icon" type="image/svg+xml" href="./nufri-icon.svg">
   <link rel="apple-touch-icon" href="./nufri-icon.svg">
@@ -139,12 +139,13 @@
   </style>
   <link rel="stylesheet" href="./redesign.css?v=2">
   <link rel="stylesheet" href="./profile.css?v=3">
+  <link rel="stylesheet" href="./modern.css?v=5">
 </head>
 <body>
   <!-- Cabecera y menú de acciones de datos/perfil. -->
   <header>
     <div class="nufri-brand"><span class="nufri-brand-mark" aria-hidden="true">N</span><div><b>Jornada Nufri</b><p>Registro personal de jornada</p></div></div>
-    <div class="actions"><details class="data-menu" id="dataMenu"><summary aria-label="Abrir acciones de datos">Acciones</summary><div class="data-menu-panel" aria-label="Acciones de la jornada"><button id="exportBtn" type="button" title="Descargar el mes seleccionado en CSV">Exportar mes CSV</button><button id="importBtn" type="button" title="Importar jornadas del Excel al año seleccionado">Importar Excel</button><button id="backupBtn" type="button">Descargar respaldo JSON</button><button id="restoreBtn" type="button">Restaurar respaldo JSON</button><div class="menu-divider" role="separator"></div><button id="clearBtn" type="button" title="Eliminar los datos del mes seleccionado">Eliminar mes</button><button id="clearYearBtn" type="button" class="danger" title="Eliminar los datos del año seleccionado">Eliminar año</button></div></details><input id="importFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+    <div class="actions"><details class="data-menu" id="dataMenu"><summary aria-label="Abrir acciones de datos">Acciones</summary><div class="data-menu-panel" aria-label="Acciones de la jornada"><p class="data-group">Descargar</p><button id="exportBtn" type="button" title="Descargar el mes seleccionado en CSV">Exportar mes CSV</button><button id="backupBtn" type="button">Descargar respaldo JSON</button><p class="data-group">Importar o restaurar</p><button id="importBtn" type="button" title="Importar jornadas del Excel al año seleccionado">Importar Excel</button><button id="restoreBtn" type="button">Restaurar respaldo JSON</button><div class="menu-divider" role="separator"></div><p class="data-group data-danger">Eliminar datos</p><button id="clearBtn" class="danger" type="button" title="Eliminar los datos del mes seleccionado">Eliminar mes</button><button id="clearYearBtn" type="button" class="danger" title="Eliminar los datos del año seleccionado">Eliminar año</button></div></details><input id="importFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
       <input id="restoreFile" type="file" accept=".json,application/json" hidden>
       <details class="profile-menu" id="profileMenu">
         <summary id="profileTrigger" aria-label="Iniciar sesión" title="Iniciar sesión">
@@ -223,7 +224,7 @@
         <p>Consulta tus horas, ingresos estimados y gastos.</p>
         <div class="nufri-status"><span id="saveStatus" class="status" role="status" aria-live="polite"></span><div id="syncControls" aria-live="polite"><span id="syncStatus"></span><button id="retrySync" type="button" hidden>Reintentar sincronización</button></div></div>
       </div>
-      <div class="nufri-hero-actions"><button id="currentPeriodBtn" type="button">Este mes</button><button id="quickRegister" class="primary" type="button">＋ Registrar jornada</button></div>
+      <div class="nufri-hero-actions"><button id="currentPeriodBtn" type="button"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v13H4zM4 11h16M8 4v5m8-5v5"/></svg><span>Este mes</span></button><button id="quickRegister" class="primary" type="button"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Registrar jornada</span></button></div>
     </div>
     <section class="cards" aria-label="Resumen del mes">
       <article class="card"><div class="label">Horas trabajadas</div><div id="hoursValue" class="value">0,00 h</div><div id="daysValue" class="sub">0 jornadas</div></article>
@@ -235,11 +236,11 @@
       <section class="panel nufri-jornada" aria-labelledby="workTitle">
         <div class="nufri-work-head">
           <h2 id="workTitle">Jornadas</h2>
-          <div class="calendar-month-nav" aria-label="Seleccionar mes"><button id="prevMonth" type="button" aria-label="Mes anterior" title="Mes anterior">‹</button><label class="field">Mes<select id="monthSelect" aria-label="Mes"></select></label><label class="field">Año<select id="yearSelect" aria-label="Año"></select></label><span id="yearLabel" class="calendar-year" aria-label="Año actual" aria-live="polite" hidden>2027</span><button id="nextMonth" type="button" aria-label="Mes siguiente" title="Mes siguiente">›</button></div>
-          <div class="view-toggle" role="group" aria-label="Vista de jornadas"><button id="calendarViewBtn" type="button" class="primary" aria-pressed="true">Calendario</button><button id="listViewBtn" type="button" aria-pressed="false">Lista</button></div>
+          <div class="calendar-month-nav" aria-label="Seleccionar mes"><button id="prevMonth" type="button" aria-label="Mes anterior" title="Mes anterior"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><label class="field">Mes<select id="monthSelect" aria-label="Mes"></select></label><label class="field">Año<select id="yearSelect" aria-label="Año"></select></label><span id="yearLabel" class="calendar-year" aria-label="Año actual" aria-live="polite" hidden>2027</span><button id="nextMonth" type="button" aria-label="Mes siguiente" title="Mes siguiente"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></div>
+          <div class="view-toggle" role="group" aria-label="Vista de jornadas"><button id="calendarViewBtn" type="button" class="primary" aria-pressed="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v13H4zM4 11h16M8 4v5m8-5v5"/></svg><span>Calendario</span></button><button id="listViewBtn" type="button" aria-pressed="false"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Lista</span></button></div>
         </div>
         <div id="calendarView" class="calendar-view" aria-label="Calendario del mes"></div><div class="table-wrap" id="listView" hidden><table><thead><tr><th scope="col">Fecha</th><th scope="col">Entrada</th><th scope="col">Salida</th><th scope="col">Pausa</th><th scope="col">Total (h)</th><th scope="col">Acción</th></tr></thead><tbody id="daysBody"></tbody></table></div>
-        <div class="nufri-legend" aria-label="Estados del calendario"><span>Con jornada</span><span>Sin registro</span><span>Domingo</span></div>
+        <div class="nufri-legend" aria-label="Estados del calendario"><span class="legend-done">Con jornada</span><span class="legend-note">Con nota</span><span class="legend-today">Hoy</span><span class="legend-rest">Domingo</span></div>
         <div class="hint">Selecciona un día para registrar o editar la jornada.</div>
       </section>
       <aside class="nufri-side" aria-label="Gastos, tarifa y cambio">
@@ -260,7 +261,7 @@
         </section>
       </aside>
     </div>
-    <dialog id="dayDialog" class="day-dialog" aria-labelledby="dayDialogTitle"><form id="dayForm"><div class="day-dialog-head"><div><h2 id="dayDialogTitle">Jornada</h2><p id="dayDialogDate"></p></div><button type="button" id="closeDayDialog" class="icon-close" aria-label="Cerrar">×</button></div><label class="field" id="dayPickerLabel" hidden>Día del mes<select id="dayPicker" aria-label="Día del mes"></select></label><div class="day-time-fields"><label class="field">Entrada<input id="dayEntry" type="time" step="60"></label><label class="field">Salida<input id="dayExit" type="time" step="60"></label></div><label class="day-overnight"><input id="dayOvernight" type="checkbox"> Termina al día siguiente</label><label class="field">Pausa no remunerada (minutos)<input id="dayLunch" type="number" min="0" max="1439" step="1" inputmode="numeric" placeholder="Ej. 30"><small class="profile-note">Se descuenta del tiempo trabajado. Puedes dejarla vacía si no hubo pausa.</small></label><label class="field">Observaciones<textarea id="dayObservation" maxlength="500" rows="3" placeholder="Añade una nota sobre esta jornada"></textarea></label><div id="dayFormMessage" class="profile-message" role="status" aria-live="polite"></div><div class="day-dialog-actions"><button type="button" id="dayRemove" class="expense-delete" hidden>Eliminar día</button><button type="button" id="cancelDayDialog">Cancelar</button><button type="submit" class="primary">Guardar jornada</button></div></form></dialog>
+    <dialog id="dayDialog" class="day-dialog" aria-labelledby="dayDialogTitle"><form id="dayForm"><div class="day-dialog-head"><div><h2 id="dayDialogTitle">Jornada</h2><p id="dayDialogDate"></p></div><button type="button" id="closeDayDialog" class="icon-close" aria-label="Cerrar">×</button></div><label class="field" id="dayPickerLabel" hidden>Día del mes<select id="dayPicker" aria-label="Día del mes"></select></label><div class="day-time-fields"><label class="field">Entrada<input id="dayEntry" type="time" step="60"></label><label class="field">Salida<input id="dayExit" type="time" step="60"></label></div><label class="day-overnight"><input id="dayOvernight" type="checkbox"> Termina al día siguiente</label><label class="field">Pausa no remunerada (minutos)<input id="dayLunch" type="number" min="0" max="1439" step="1" inputmode="numeric" placeholder="Ej. 30"><small class="profile-note">Se descuenta del tiempo trabajado. Puedes dejarla vacía si no hubo pausa.</small></label><label class="field">Observaciones<textarea id="dayObservation" maxlength="500" rows="3" placeholder="Añade una nota sobre esta jornada"></textarea></label><div class="day-live"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-13v4l3 2"/></svg><div><b>Horas trabajadas</b><span id="dayHoursPreview" aria-live="polite">Completa entrada y salida.</span></div></div><div id="dayFormMessage" class="profile-message" role="status" aria-live="polite"></div><div class="day-dialog-actions"><button type="button" id="dayRemove" class="expense-delete" hidden>Eliminar día</button><button type="button" id="cancelDayDialog">Cancelar</button><button type="submit" class="primary">Guardar jornada</button></div></form></dialog>
     <details class="legal" aria-labelledby="legalTitle">
       <summary id="legalTitle">Referencias laborales · España</summary>
       <div class="legal-content">
@@ -282,7 +283,7 @@
   <script defer src="./nufri-config.js?v=2"></script>
   <script defer src="./nufri-rules.js?v=2"></script>
   <script defer src="./auth.js?v=3"></script>
-  <script defer src="./attendance.js?v=4"></script>
+  <script defer src="./attendance.js?v=5"></script>
   <script defer src="./register-worker.js?v=2"></script>
 </body>
 </html>

@@ -26,12 +26,13 @@
       const localDate=(y,m,d)=>String(y)+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
       const calendarText=(start,end,observation,dow)=>start||end?'Revisar jornada':observation?'Con observación':dow===0?'Domingo':'Sin registro';
       // Dibuja el calendario mensual y sus días seleccionables.
-      function renderCalendar(saved,y,m,count){const view=$('calendarView');view.replaceChildren();['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].forEach(label=>{const head=document.createElement('div');head.className='calendar-weekday';head.textContent=label;view.append(head)});const firstOffset=(new Date(y,m,1).getDay()+6)%7;for(let i=0;i<firstOffset;i++){const blank=document.createElement('div');blank.className='calendar-day outside';blank.setAttribute('aria-hidden','true');view.append(blank)}let weekHours=0;for(let d=1;d<=count;d++){const dt=new Date(y,m,d),dow=dt.getDay(),row=saved[String(d)]||['','',''],button=document.createElement('button');button.type='button';button.className='calendar-day'+(dow===0?' sunday':'');button.dataset.day=String(d);const number=document.createElement('span');number.className='calendar-day-number';number.textContent=String(d);const detail=document.createElement('span');detail.className='calendar-day-detail';const [start,end,lunch,observation]=row;const hours=workedHours(start,end,lunch??'');if(hours!==null){button.classList.add('has-hours');weekHours+=hours;detail.textContent=hours.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' h';button.title=start+'–'+end}else detail.textContent=calendarText(start,end,observation,dow);if(observation){button.classList.add('has-note');button.title+=(button.title?' · ':'')+observation}button.setAttribute('aria-label',weekday[dow]+' '+d+' '+months[m]+' '+y+(detail.textContent?' · '+detail.textContent:''));button.append(number,detail);view.append(button);if(dow===0||d===count){const weekly=document.createElement('div');weekly.className='calendar-week-total';weekly.setAttribute('aria-label','Semana · solo este mes');const label=document.createElement('span');label.textContent='Semana · solo este mes';const value=document.createElement('strong');value.textContent=weekHours.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' h';weekly.append(label,value);view.append(weekly);weekHours=0}}}
+      function renderCalendar(saved,y,m,count){const view=$('calendarView');view.replaceChildren();['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].forEach(label=>{const head=document.createElement('div');head.className='calendar-weekday';head.textContent=label;view.append(head)});const firstOffset=(new Date(y,m,1).getDay()+6)%7;for(let i=0;i<firstOffset;i++){const blank=document.createElement('div');blank.className='calendar-day outside';blank.setAttribute('aria-hidden','true');view.append(blank)}const now=new Date(), thisMonth=now.getFullYear()===y&&now.getMonth()===m;let weekHours=0;for(let d=1;d<=count;d++){const dt=new Date(y,m,d),dow=dt.getDay(),row=saved[String(d)]||['','',''],button=document.createElement('button');button.type='button';button.className='calendar-day'+(dow===0?' sunday':'');button.dataset.day=String(d);const today=thisMonth&&d===now.getDate();if(today)button.setAttribute('aria-current','date');const number=document.createElement('span');number.className='calendar-day-number';number.textContent=String(d);const detail=document.createElement('span');detail.className='calendar-day-detail';const [start,end,lunch,observation]=row;button.dataset.state=observation?'nota':'vacío';const hours=workedHours(start,end,lunch??'');if(hours!==null){button.classList.add('has-hours');button.dataset.state='jornada';weekHours+=hours;detail.textContent=hours.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' h';button.title=start+'–'+end}else detail.textContent=calendarText(start,end,observation,dow);if(today&&hours===null&&!start&&!end&&!observation)detail.textContent='Hoy';if(observation){button.classList.add('has-note');button.title+=(button.title?' · ':'')+observation}button.setAttribute('aria-label',weekday[dow]+' '+d+' '+months[m]+' '+y+(today&&detail.textContent!=='Hoy'?' · Hoy':'')+(detail.textContent?' · '+detail.textContent:''));button.append(number,detail);view.append(button);if(dow===0||d===count){const weekly=document.createElement('div');weekly.className='calendar-week-total';weekly.setAttribute('aria-label','Semana · solo este mes');const label=document.createElement('span');label.textContent='Semana · solo este mes';const value=document.createElement('strong');value.textContent=weekHours.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' h';weekly.append(label,value);view.append(weekly);weekHours=0}}}
       // Renders two presentations from the same read-only day projection and editor.
       function render(){
         const y=Number(ys.value),m=Number(ms.value),saved=read(),count=new Date(y,m+1,0).getDate();
         $('monthTitle').textContent=months[m]+' de '+y;
         $('yearLabel').textContent=String(y);
+        $('prevMonth').disabled=y===2026&&m===0;$('nextMonth').disabled=y===2035&&m===11;
         renderCalendar(saved,y,m,count);
         body.replaceChildren();
         if(!$('listView').hidden) {
@@ -58,6 +59,13 @@
       }
       let activeDay=null, dayContext=null, expenseUndo=null, editingExpense=null;
       const dayDialog=$('dayDialog'), dayForm=$('dayForm');
+      const dayShift=()=>{const raw=$('dayLunch').value;return rules.evaluateShift($('dayEntry').value,$('dayExit').value,raw===''?'':String(Number(raw)/60),$('dayOvernight').checked);};
+      function previewDayHours(){
+        const shift=dayShift(), out=$('dayHoursPreview');
+        out.textContent=shift.status==='valid'?fmtHours.format(shift.workedMinutes/60)+' h netas':shift.status==='incomplete'?'Completa entrada y salida.':shift.reason;
+        out.closest('.day-live').dataset.state=shift.status;
+      }
+      for(const id of ['dayEntry','dayExit','dayLunch','dayOvernight'])$(id).addEventListener('input',previewDayHours);
       function fillDay(day) {
         activeDay=Number(day);
         const row=read()[String(activeDay)]||[],a=row[0]||'',b=row[1]||'';
@@ -69,6 +77,7 @@
         $('dayFormMessage').textContent='';
         $('dayRemove').hidden=!row.length;
         dayContext.snapshot=JSON.stringify(row);
+        previewDayHours();
       }
       function openDayForm(day,quick=false){
         if(dayDialog.open)return;
@@ -123,7 +132,7 @@
         e.preventDefault();if(!validContext())return;
         const a=$('dayEntry').value,b=$('dayExit').value,mins=$('dayLunch').value,note=$('dayObservation').value.trim();
         const pause=mins===''?'':String(Number(mins)/60);
-        const shift=rules.evaluateShift(a,b,pause,$('dayOvernight').checked);
+        const shift=dayShift();
         if((a||b||mins!=='')&&shift.status!=='valid'){$('dayFormMessage').textContent=shift.reason;return;}
         if(!a&&!b&&!note){$('dayFormMessage').textContent='Escribe una jornada u observación. Para quitar un registro usa Eliminar día.';return;}
         const days=read();days[String(activeDay)]=[a,b,pause,note];
@@ -486,7 +495,7 @@
         ys.value=String(y);ms.value=String(now.getMonth());changePeriod();
       });
       const scheme=window.matchMedia('(prefers-color-scheme: dark)');
-      const applyTheme=()=>document.querySelector('meta[name="theme-color"]').content=scheme.matches?'#10251e':'#123229';
+      const applyTheme=()=>document.querySelector('meta[name="theme-color"]').content=getComputedStyle(document.documentElement).getPropertyValue('--n-brand').trim();
       applyTheme();scheme.addEventListener?.('change',applyTheme);
       function moveMonth(offset){
         let year=Number(ys.value),month=Number(ms.value)+offset;
