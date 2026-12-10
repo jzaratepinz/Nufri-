@@ -1,5 +1,13 @@
 /* Nufri: almacenamiento separado por cuenta, cola local y sincronización Supabase. */
 (() => {
+      // Legacy recovery links must never initialize a normal dashboard session.
+      const landing = new URL(window.location.href);
+      if (new URLSearchParams(landing.hash.slice(1)).get('type') === 'recovery') {
+        const reset = new URL('reset-password.html', landing);
+        reset.hash = landing.hash;
+        window.location.replace(reset.href);
+        return;
+      }
       let db = null;
       try { db = window.NufriConfig?.createClient?.() || null; } catch { /* Offline mode remains available. */ }
       const prefixes = ['nufri-jornada-v1-', 'nufri-expenses-v1-', 'nufri-settings-v1-'];
@@ -591,17 +599,40 @@
           const created=document.createElement('small');created.textContent='Cuenta creada: '+(user.created_at?new Date(user.created_at).toLocaleDateString('es-ES'):'—');
           const form=document.createElement('form');form.className='admin-password-form';form.dataset.userId=user.id;
           const input=document.createElement('input');input.type='password';input.minLength=8;input.required=true;input.autocomplete='new-password';input.placeholder='Nueva contraseña (8+ caracteres)';input.setAttribute('aria-label','Nueva contraseña para '+(user.email||'usuario'));
-          const button=document.createElement('button');button.type='submit';button.textContent='Cambiar';if(user.id===currentUser){const own=document.createElement('small');own.textContent='Tu cuenta: cambia la contraseña en Mi perfil.';card.append(head,created,own)}else{form.append(input,button);card.append(head,created,form)}adminUsers.append(card);
+          const button=document.createElement('button');button.type='submit';button.textContent='Cambiar';if(user.id===currentUser||user.password_reset_allowed===false){const own=document.createElement('small');own.textContent=user.id===currentUser?'Tu cuenta: cambia la contraseña en Mi perfil.':'Cuenta administradora: usa Mi perfil o el enlace de recuperación.';card.append(head,created,own)}else{form.append(input,button);card.append(head,created,form)}adminUsers.append(card);
         }
         adminMessage.textContent=users.length+' cuentas';adminMessage.className='profile-message';
       }
       document.getElementById('refreshAdminUsers').addEventListener('click',()=>{adminMessage.textContent='Cargando cuentas…';checkAdmin(true)});
-      adminUsers.addEventListener('submit',async event=>{const form=event.target.closest('form[data-user-id]');if(!form)return;event.preventDefault();const input=form.querySelector('input'),button=form.querySelector('button');if(input.value.length<8){input.setCustomValidity('Usa al menos 8 caracteres.');input.reportValidity();return}input.setCustomValidity('');button.disabled=true;adminMessage.textContent='Actualizando contraseña…';const {error}=await db.functions.invoke('admin-users',{method:'POST',body:{action:'set-password',userId:form.dataset.userId,password:input.value}});input.value='';button.disabled=false;if(error){adminMessage.textContent='No se pudo cambiar la contraseña. Comprueba la configuración de la función.';adminMessage.className='profile-message error'}else{adminMessage.textContent='Contraseña actualizada. Informa al usuario para que vuelva a iniciar sesión.';adminMessage.className='profile-message ok'}});
+      adminUsers.addEventListener('submit', async event => {
+        const request = event.target.closest('form[data-user-id]');
+        if (!request) return;
+        event.preventDefault();
+        const input = request.querySelector('input'), button = request.querySelector('button');
+        if (!currentUser || button.disabled || adminSection.hidden) return;
+        const active = scopes, password = input.value;
+        if (password.length < 8 || new TextEncoder().encode(password).length > 72) {
+          input.setCustomValidity('Usa al menos 8 caracteres y una contraseña que no supere 72 bytes.');
+          input.reportValidity();
+          input.setCustomValidity('');
+          return;
+        }
+        input.value = '';
+        button.disabled = true;
+        adminMessage.textContent = 'Actualizando contraseña…';
+        try {
+          const {error} = await db.functions.invoke('admin-users', {method:'POST', body:{action:'set-password', userId:request.dataset.userId, password}});
+          if (error) throw error;
+          if (active !== scopes) return;
+          adminMessage.textContent = 'Contraseña actualizada. Informa al usuario para que vuelva a iniciar sesión.';
+          adminMessage.className = 'profile-message ok';
+        } catch {
+          if (active !== scopes) return;
+          adminMessage.textContent = 'No se pudo cambiar la contraseña. Comprueba el acceso y vuelve a intentarlo.';
+          adminMessage.className = 'profile-message error';
+        } finally { button.disabled = false; }
+      });
       document.getElementById('adminSection').addEventListener('toggle',event=>{if(event.target.open)checkAdmin(true)});
-      // Al volver desde el enlace de recuperación, abre el apartado para establecer la nueva clave.
-      const recoveryFlagKey='nufri-password-recovery-user';
-      const changePasswordSection=document.getElementById('changePasswordSection');
-      function openRecoveryForm(){profileMenu.open=true;profileSettings.hidden=false;authPanel.hidden=true;changePasswordSection.open=true;setProfileMessage('Enlace verificado. Escribe tu contraseña nueva y pulsa «Actualizar contraseña».','ok');setTimeout(()=>changePasswordSection.scrollIntoView({block:'nearest',behavior:'smooth'}),80)}
       refreshSyncControls();
       if (!db) {
         setMessage('La conexión con las cuentas no está disponible. Puedes seguir usando el modo local.', 'error');
@@ -610,26 +641,12 @@
       }
       db.auth.onAuthStateChange((event,session) => {
         if (event === 'SIGNED_OUT') { leaveAccount(); return; }
-        if (event === 'PASSWORD_RECOVERY' && session) {
-          sessionStorage.setItem(recoveryFlagKey,session.user.id);
-          if (currentUser === session.user.id) setTimeout(() => {
-            if (currentUser === session.user.id && sessionStorage.getItem(recoveryFlagKey) === session.user.id) {
-              sessionStorage.removeItem(recoveryFlagKey);
-              openRecoveryForm();
-            }
-          },0);
-        }
         if (event === 'SIGNED_IN' && session && session.user.id !== currentUser) {
           setTimeout(() => { if (session.user.id !== currentUser) sync(session.user); }, 0);
         }
       });
       db.auth.getSession().then(async ({data}) => {
         if (!data?.session) return;
-        const user = data.session.user;
-        await sync(user);
-        if (currentUser === user.id && sessionStorage.getItem(recoveryFlagKey) === user.id) {
-          sessionStorage.removeItem(recoveryFlagKey);
-          openRecoveryForm();
-        }
+        await sync(data.session.user);
       }).catch(() => setMessage('No se pudo comprobar la sesión. Tus datos de invitado siguen disponibles.', 'error'));
     })();

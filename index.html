@@ -3,6 +3,8 @@
 <html lang="es" data-palette="acero">
 <head>
   <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; frame-src 'none'; script-src 'self' https://cdn.jsdelivr.net https://cdn.sheetjs.com; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://loiyohgcgcgdjrkrbpgm.supabase.co https://api.frankfurter.dev">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#25282b">
   <meta name="apple-mobile-web-app-title" content="Nufri">
@@ -160,11 +162,11 @@
     <div class="footer"><span>Descarga un respaldo JSON para conservar jornadas, gastos y tarifas. El CSV es un informe mensual.</span><span>La cotización es el último tipo de referencia disponible de Frankfurter; puede llevar retraso y no es una cotización bancaria en tiempo real.</span><span>© 2026 Jhon Zarate. Todos los derechos reservados.</span></div>
   </main>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script defer src="./nufri-config.js?v=2"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
+  <script defer src="./nufri-config.js?v=3"></script>
   <script defer src="./nufri-rules.js?v=2"></script>
-  <script defer src="./auth.js?v=6"></script>
-  <script defer src="./attendance-files.js?v=7"></script>
+  <script defer src="./auth.js?v=7"></script>
+  <script defer src="./attendance-files.js?v=8"></script>
   <script defer src="./attendance.js?v=7"></script>
   <script defer src="./shift-favorites.js?v=6"></script>
   <script defer src="./register-worker.js?v=2"></script>

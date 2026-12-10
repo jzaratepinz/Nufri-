@@ -33,3 +33,14 @@ test('offline cache includes all local dashboard assets, never recovery pages or
  }
  assert(files.every(f=>!/^https?:|recovery-|password\.html/.test(f)));
 });
+
+test('browser SDK is pinned with integrity and recovery pages decline referrers', () => {
+  for (const file of ['index.html','forgot-password.html','reset-password.html']) {
+    const html=read(file);
+    assert.match(html, /@supabase\/supabase-js@2\.120\.0\/dist\/umd\/supabase\.js" integrity="sha384-[A-Za-z0-9+/]{64}" crossorigin="anonymous"/, file);
+    assert.match(html, /name="referrer" content="no-referrer"/,file);
+    assert.match(html, /Content-Security-Policy.+object-src 'none'.+script-src 'self'/,file);
+    assert(!html.includes("'unsafe-inline'") && !html.includes("'unsafe-eval'"),file);
+  }
+  assert.match(read('attendance-files.js'), /script\.integrity='sha384-[A-Za-z0-9+/]{64}'/);
+});

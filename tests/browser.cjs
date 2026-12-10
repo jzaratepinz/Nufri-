@@ -25,7 +25,7 @@ const server=http.createServer((req,res)=>{
    const url=r.request().url();
    if(url.startsWith(origin+'/'))return r.continue();
    if(url.includes('frankfurter.dev'))return r.fulfill({status:fxFail?503:200,contentType:'application/json',body:JSON.stringify({rate:4500,date:'2026-12-04'})});
-   if(url.includes('supabase-js'))return r.fulfill({contentType:'text/javascript',body:'window.supabase = {createClient(){return null}};'});
+   if(url.includes('supabase-js'))return r.abort();
    return r.abort();
   });
   await page.clock.setFixedTime(new Date(2027,0,7,12));
@@ -135,11 +135,18 @@ const server=http.createServer((req,res)=>{
   await page.close();
  }
  const recovery=await browser.newPage();
- await recovery.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.fulfill({contentType:'text/javascript',body:'window.supabase={createClient(){return {auth:{onAuthStateChange(cb){setTimeout(()=>cb(location.hash?"PASSWORD_RECOVERY":"SIGNED_IN",{user:{id:"test"}}),30)},getSession:async()=>({data:{session:{user:{id:"test"}}}})}}}}'}));
+ await recovery.addInitScript(() => {
+  window.supabase={createClient(_url,_key,options){
+   if(options?.auth?.persistSession!==false)throw new Error('The temporary recovery session must be isolated');
+   const session={user:{id:'synthetic-account'}};
+   return {auth:{onAuthStateChange(callback){setTimeout(()=>callback('PASSWORD_RECOVERY',session),30)},getSession:async()=>({data:{session}})}};
+  }};
+ });
+ await recovery.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());
  await recovery.goto(app+'reset-password.html');
  await recovery.locator('#invalidPanel').waitFor({state:'visible'});
  assert(await recovery.locator('#resetPanel').isHidden());
- await recovery.goto(app+'reset-password.html?demo=1#type=recovery');
+ await recovery.goto(app+'reset-password.html?demo=1#type=recovery&access_token=browser-test&refresh_token=browser-test');
  await recovery.locator('#resetPanel').waitFor({state:'visible'});
  console.log('Recovery: ordinary session rejected; mock recovery event enables the form.');
  if(!wk){
@@ -149,7 +156,7 @@ const server=http.createServer((req,res)=>{
   await offline.waitForFunction(()=>navigator.serviceWorker.controller!==null);
   await offline.context().setOffline(true);
   await offline.reload();await offline.locator('#calendarView button').first().waitFor();
-  const entries=await offline.evaluate(async()=>(await (await caches.open('nufri-static-v7')).keys()).map(x=>new URL(x.url).pathname.slice('/Nufri-/'.length)));
+  const entries=await offline.evaluate(async()=>(await (await caches.open('nufri-static-v8')).keys()).map(x=>new URL(x.url).pathname.slice('/Nufri-/'.length)));
   for(const name of ['index.html','base.css','attendance-files.js','attendance.js','profile.css','modern.css','shift-favorites.js','shift-favorites.css','register-worker.js'])assert(entries.includes(name),name+' no está en caché');
   assert(entries.every(name=>!name.startsWith('recovery-')&&!name.endsWith('-password.html')));
   console.log('Offline reload: static shell opens and recovery pages are not cached.');

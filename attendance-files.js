@@ -77,6 +77,8 @@
         const failed=()=>finish(new Error('No se pudo cargar el lector de Excel. Comprueba la conexión e inténtalo otra vez.'));
         const timer=setTimeout(failed,15000);
         script.src='https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+        script.integrity='sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT';
+        script.crossOrigin='anonymous';
         script.async=true;script.onload=()=>window.XLSX?finish(null,window.XLSX):failed();script.onerror=failed;
         document.head.append(script);
       }).catch(error=>{xlsxLoadPromise=null;throw error});
