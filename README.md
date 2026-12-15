@@ -143,15 +143,10 @@ La interfaz sigue la última transición de Supabase Auth activa. Al cambiar de 
 Para la regresión de sesión en el navegador, ejecuta `node tests/session-boundary.cjs` con Playwright y Chromium disponibles (puedes definir `PLAYWRIGHT_MODULE` y `CHROMIUM_PATH`). Usa cuentas y respuestas ficticias y no toca Supabase.
 
 ### Presupuesto mensual y avisos (v10)
-- Euros en céntimos, por periodo y cuenta; gasto real y pago marcado permanecen separados para evitar doble saldo. Copiar el mes anterior inicializa pagos pendientes; las fechas 29–31 se recortan al último día cuando corresponde.
+- Euros o pesos colombianos, calculados por separado, por periodo y cuenta; gasto real y pago marcado permanecen separados para evitar doble saldo. Copiar el mes anterior inicializa pagos pendientes; las fechas 29–31 se recortan al último día cuando corresponde.
 - Respaldo JSON incluye pagos y su estado. La exportación CSV de jornadas no cambia. Borrar jornadas/gastos de un periodo no borra presupuestos.
 - El calendario genera un evento .ics con aviso dos días antes. Debes importarlo en Calendario; cambios en Nufri no actualizan eventos importados.
 - Web Push requiere desplegar la migración y `budget-reminders` **en el proyecto Nufri**, configurar un par VAPID nuevo y un secreto independiente. Variables: `NUFRI_VAPID_PUBLIC`, `NUFRI_VAPID_PRIVATE`, `NUFRI_VAPID_SUBJECT`, `NUFRI_BUDGET_CRON` (al menos 32 caracteres). No usar secretos ni datos de Cuentas de Moto. Programar POST en horas 06 y 07 UTC desde Supabase Cron con el secreto de Vault en `x-nufri-cron`; la función solo despacha dentro de las 08 h de Madrid (invierno/verano). Por cuenta y día se despacha como máximo una notificación genérica. Los pagos marcados como pagados antes del despacho no se avisan.
 - Verificar en una rama de prueba: RLS con dos cuentas, rechazo sin secreto, deduplicación, hora de Madrid y recepción física en iPhone con la app instalada y permiso explícito. Sin el backend, la interfaz no anuncia avisos automáticos activos.
 - Tras verificar los secretos, ejecutar `supabase/deploy/schedule-budget-reminders.sql` en Nufri. Para detener los avisos sin borrar datos: `select cron.unschedule('nufri-budget-reminders-v1');`. Los registros locales, los pagos y las jornadas permanecen.
-
-### Importar presupuesto personal de Cuentas de Moto
-1. En la cuenta original de Cuentas de Moto, descargar el respaldo JSON. Iniciar sesión en Nufri con la cuenta que recibirá los datos.
-2. En Presupuesto → Traer presupuestos de Cuentas de Moto, elegir el archivo y comprobar el resumen antes de importar.
-3. Solo se leen categorías de presupuesto, fechas, reglas de pagos, estados y gastos personales del bloque de presupuesto. Se conservan los COP, fechas civiles, abonos e historial. Los gastos importados aparecen en un listado independiente; no se suman a los gastos en euros de Jornada.
-4. Los vencimientos mensuales se generan en los años que admite Nufri (2026–2035). Se preservan los registros ya importados al repetir la operación, incluido el estado que se haya editado en Nufri. No es una sincronización permanente entre apps.
+- BBVA 1, BBVA 2, Tarjeta Nu y Pago Bogotá son nombres sugeridos: no incorporan movimientos, montos, fechas ni estados. No se conecta ni se importa Cuentas de Moto.

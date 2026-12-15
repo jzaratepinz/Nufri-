@@ -20,6 +20,14 @@ const server=http.createServer((req,res)=>{
   await page.clock.setFixedTime(new Date('2027-02-20T14:00:00Z'));
   await page.goto(origin+'/Nufri-/');
   await page.locator('#yearSelect').selectOption('2027');await page.locator('#monthSelect').selectOption('0');
+  assert.match(await page.locator('#budgetList').textContent(),/Todavía no hay pagos/);
+  await page.locator('#budgetPreset').selectOption('BBVA 1');
+  assert.equal(await page.locator('#budgetName').inputValue(),'BBVA 1');
+  assert.equal(await page.locator('#budgetCurrency').inputValue(),'COP');
+  assert.equal(await page.locator('#budgetAmount').inputValue(),'');
+  assert.equal(await page.locator('#budgetDue').inputValue(),'');
+  assert.equal(await page.locator('.budget-entry').count(),0);
+  await page.locator('#budgetCurrency').selectOption('EUR');
   await page.locator('#budgetName').fill('Alquiler QA');
   await page.locator('#budgetAmount').fill('100.50');await page.locator('#budgetDue').fill('2027-01-31');
   await page.locator('#budgetSave').click();
@@ -38,6 +46,12 @@ const server=http.createServer((req,res)=>{
   await page.getByRole('button',{name:'Editar',exact:true}).last().click();
   await page.locator('#budgetName').fill('Alquiler editado');await page.locator('#budgetSave').click();
   assert.match(await page.locator('#budgetList').textContent(),/Alquiler editado/);
+  await page.locator('#budgetPreset').selectOption('BBVA 2');
+  await page.locator('#budgetAmount').fill('15000');
+  await page.locator('#budgetDue').fill('2027-02-25');
+  await page.locator('#budgetSave').click();
+  assert.match(await page.locator('#budgetTotal').textContent(),/€.*COP/);
+  assert.equal(await page.locator('#budgetMotoFile').count(),0);
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   assert.deepEqual(errors,[]);
   await page.close();console.log('Presupuesto OK:',width);

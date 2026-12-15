@@ -15,3 +15,5 @@
 @media(max-width:600px){.budget-totals,.nufri-budget form{grid-template-columns:repeat(2,minmax(0,1fr))}.budget-entry{display:block}.budget-entry .budget-actions{margin-top:.65rem}.nufri-budget .panel-head{flex-wrap:wrap}}
 .budget-shortcut{display:flex;align-items:baseline;flex-wrap:wrap;gap:.55rem}
 .budget-jump{color:inherit;font-size:.85rem;text-decoration:underline;text-underline-offset:.19em}
+
+.nufri-budget form>.budget-template{grid-column:1/-1;max-width:26rem}

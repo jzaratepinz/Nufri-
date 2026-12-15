@@ -150,6 +150,7 @@
       <div class="budget-totals" aria-label="Totales del presupuesto"><div>Presupuestado <strong id="budgetTotal"></strong></div><div>Pagado <strong id="budgetPaid"></strong></div><div>Pendiente de pago <strong id="budgetPending"></strong></div><div>Vencido <strong id="budgetLate"></strong></div></div>
       <p class="hint">Marcar un pago no crea un gasto ni cambia el disponible de tus jornadas.</p>
       <form id="budgetForm">
+        <label class="field budget-template">Concepto sugerido<select id="budgetPreset"><option value="">Escribir mi propio concepto</option><option>BBVA 1</option><option>BBVA 2</option><option>Tarjeta Nu</option><option>Pago Bogotá</option></select><small>Completa tú el importe y la fecha. Las sugerencias no crean pagos.</small></label>
         <label class="field">Concepto<input id="budgetName" maxlength="120" required placeholder="Ej. Alquiler"></label>
         <label class="field">Categoría<select id="budgetCategory"><option>Mercado</option><option>Plan celular</option><option>Ocio</option><option>Viajes</option><option>Otros</option></select></label>
         <label class="field">Moneda<select id="budgetCurrency"><option>EUR</option><option>COP</option></select></label>
@@ -165,12 +166,6 @@
         <p id="budgetPushStatus" role="status" aria-live="polite"></p>
         <div class="budget-actions"><button type="button" id="budgetEnable" hidden>Activar avisos en este dispositivo</button><button type="button" id="budgetDisable" hidden>Desactivar avisos</button><button type="button" id="budgetRefresh">Revisar estado</button></div>
         <p class="hint">En iPhone, abre Nufri desde el icono de la pantalla de inicio. Puedes usar también el recordatorio de calendario de cada pago.</p>
-      </details>
-      <details id="budgetMoto"><summary>Traer presupuestos de Cuentas de Moto</summary>
-        <p>Conserva los COP y consulta los gastos del presupuesto por separado. No importa jornadas, saldos ni datos de la moto.</p>
-        <label class="field">Respaldo JSON de Cuentas de Moto<input id="budgetMotoFile" type="file" accept=".json,application/json"></label>
-        <p id="budgetMotoMessage" role="status"></p><button id="budgetMotoApply" type="button" hidden>Importar a esta cuenta</button>
-        <h3>Gastos de Cuentas de Moto del periodo</h3><div id="budgetMotoExpenses"></div>
       </details>
     </section>
     <dialog id="dayDialog" class="day-dialog" aria-labelledby="dayDialogTitle"><form id="dayForm"><div class="day-dialog-head"><div><h2 id="dayDialogTitle">Jornada</h2><p id="dayDialogDate"></p></div><button type="button" id="closeDayDialog" class="icon-close" aria-label="Cerrar">×</button></div><label class="field" id="dayPickerLabel" hidden>Día del mes<select id="dayPicker" aria-label="Día del mes"></select></label><div id="shiftFavorites"></div><div class="day-time-fields"><label class="field">Entrada<input id="dayEntry" type="time" step="60"></label><label class="field">Salida<input id="dayExit" type="time" step="60"></label></div><label class="day-overnight"><input id="dayOvernight" type="checkbox"> Termina al día siguiente</label><label class="field">Pausa no remunerada (minutos)<input id="dayLunch" type="number" min="0" max="1439" step="1" inputmode="numeric" placeholder="Ej. 30"><small class="profile-note">Se descuenta del tiempo trabajado. Puedes dejarla vacía si no hubo pausa.</small></label><label class="field">Observaciones<textarea id="dayObservation" maxlength="500" rows="3" placeholder="Añade una nota sobre esta jornada"></textarea></label><div class="day-live"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-13v4l3 2"/></svg><div><b>Horas trabajadas</b><span id="dayHoursPreview" aria-live="polite">Completa entrada y salida.</span></div></div><div id="dayFormMessage" class="profile-message" role="status" aria-live="polite"></div><div class="day-dialog-actions"><button type="button" id="dayRemove" class="expense-delete" hidden>Eliminar día</button><button type="button" id="cancelDayDialog">Cancelar</button><button type="submit" class="primary">Guardar jornada</button></div></form></dialog>
@@ -195,12 +190,11 @@
   <script defer src="./nufri-config.js?v=3"></script>
   <script defer src="./nufri-rules.js?v=2"></script>
   <script defer src="./auth.js?v=10"></script>
-  <script defer src="./budget-rules.js?v=2"></script>
+  <script defer src="./budget-rules.js?v=3"></script>
   <script defer src="./attendance-files.js?v=10"></script>
   <script defer src="./attendance.js?v=10"></script>
   <script defer src="./shift-favorites.js?v=6"></script>
-  <script defer src="./budget.js?v=2"></script>
-  <script defer src="./budget-moto.js?v=1"></script>
+  <script defer src="./budget.js?v=3"></script>
   <script defer src="./budget-push.js?v=1"></script>
   <script defer src="./register-worker.js?v=2"></script>
 </body>
