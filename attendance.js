@@ -255,7 +255,7 @@
       window.NufriAttendanceFiles.bind({
         store,rules,months,years,validYear,legacyRateKey:legacySettingsKey,fmtHours,fmtEUR,fmtCOP,
         getPeriod:()=>({year:Number(ys.value),month:Number(ms.value)}),
-        setMonth:month=>{ms.value=String(month);},
+        setMonth:month=>{ms.value=String(month);window.dispatchEvent(new Event('nufri:period'));},
         getReport:()=>{
           const days=read(),expenses=readExpenses(),hourlyRate=readHourlyRate();
           return {days,expenses,hourlyRate,rate,lastRateDate,totals:rules.monthSummary(days,expenses,hourlyRate)};
