@@ -1,0 +1,46 @@
+const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path');
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const root=path.resolve(__dirname,'..');
+const server=http.createServer((req,res)=>{
+ const url=new URL(req.url,'http://localhost'),name=url.pathname.replace(/^\/Nufri-\//,'')||'index.html';
+ if(!/^[\w.-]+$/.test(name))return res.writeHead(404).end();
+ const type={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml'};
+ try{const content=fs.readFileSync(path.join(root,name));res.writeHead(200,{'content-type':type[path.extname(name)]||'application/json'}).end(content);}
+ catch{res.writeHead(404).end();}
+});
+(async()=>{
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const origin='http://127.0.0.1:'+server.address().port;
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+ try{
+ for(const width of [320,390,1280]){
+  const page=await browser.newPage({viewport:{width,height:820},acceptDownloads:true});const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
+  await page.route('**/*',rr=>rr.request().url().startsWith(origin)?rr.continue():rr.abort());
+  await page.clock.setFixedTime(new Date('2027-02-20T14:00:00Z'));
+  await page.goto(origin+'/Nufri-/');
+  await page.locator('#yearSelect').selectOption('2027');await page.locator('#monthSelect').selectOption('0');
+  await page.locator('#budgetName').fill('Alquiler QA');
+  await page.locator('#budgetAmount').fill('100.50');await page.locator('#budgetDue').fill('2027-01-31');
+  await page.locator('#budgetSave').click();
+  assert.match(await page.locator('#budgetLate').textContent(),/100,50/);
+  await page.getByRole('button',{name:'Marcar pagado',exact:true}).click();
+  assert.match(await page.locator('#budgetPaid').textContent(),/100,50/);
+  assert.match(await page.locator('#expensesValue').textContent(),/^0/);
+  await page.reload();await page.locator('#yearSelect').selectOption('2027');await page.locator('#monthSelect').selectOption('0');
+  assert.equal(await page.getByRole('button',{name:'Volver a pendiente'}).count(),1);
+  await page.locator('#monthSelect').selectOption('1');await page.locator('#budgetCopy').click();
+  assert.match(await page.locator('#budgetList').textContent(),/2027-02-28.*Pendiente/);
+  await page.locator('#budgetFilter').selectOption('paid');assert.match(await page.locator('#budgetList').textContent(),/No hay/);
+  await page.locator('#budgetFilter').selectOption('all');
+  const download=page.waitForEvent('download');await page.getByRole('button',{name:'Añadir al calendario'}).click();
+  const file=await download;assert.match(fs.readFileSync(await file.path(),'utf8'),/TRIGGER:-P2D/);
+  await page.getByRole('button',{name:'Editar',exact:true}).last().click();
+  await page.locator('#budgetName').fill('Alquiler editado');await page.locator('#budgetSave').click();
+  assert.match(await page.locator('#budgetList').textContent(),/Alquiler editado/);
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  assert.deepEqual(errors,[]);
+  await page.close();console.log('Presupuesto OK:',width);
+ }
+ }finally{await browser.close();server.close();}
+})().catch(e=>{console.error(e);process.exit(1);});

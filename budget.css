@@ -1,0 +1,17 @@
+.nufri-budget{margin-block:1rem;scroll-margin-top:1rem}
+.budget-totals,.nufri-budget form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.65rem}
+.budget-totals>div,.budget-entry{border:1px solid #7778;border-radius:.75rem;padding:.7rem;overflow-wrap:anywhere}
+.budget-totals strong{display:block;margin-top:.25rem}
+.budget-actions{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+.nufri-budget form>.budget-actions{grid-column:1/-1}
+.nufri-budget input,.nufri-budget select{width:100%;min-width:0}
+.budget-filter{max-width:24rem}
+.budget-entry{display:flex;justify-content:space-between;gap:.65rem;align-items:center;margin:.5rem 0}
+.budget-entry small{display:block;margin-top:.25rem}
+.budget-entry[data-state=late]{border-color:#bc695b}
+.budget-entry[data-state=paid]{border-color:#668d75}
+#budgetPush{margin-top:1rem;padding:.75rem;border:1px solid #7778;border-radius:.75rem}
+#budgetMessage:empty{display:none}
+@media(max-width:600px){.budget-totals,.nufri-budget form{grid-template-columns:repeat(2,minmax(0,1fr))}.budget-entry{display:block}.budget-entry .budget-actions{margin-top:.65rem}.nufri-budget .panel-head{flex-wrap:wrap}}
+.budget-shortcut{display:flex;align-items:baseline;flex-wrap:wrap;gap:.55rem}
+.budget-jump{color:inherit;font-size:.85rem;text-decoration:underline;text-underline-offset:.19em}

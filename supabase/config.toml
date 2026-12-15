@@ -4,3 +4,7 @@ project_id = "loiyohgcgcgdjrkrbpgm"
 # The function verifies the Supabase user token with auth.getUser() and checks app_admins itself.
 verify_jwt = false
 
+
+[functions.budget-reminders]
+# Dispatch requires its dedicated secret; GET only returns the public VAPID key.
+verify_jwt = false

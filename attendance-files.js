@@ -52,10 +52,16 @@
     let xlsxLoadPromise=null, transferBusy=false;
     const DATA_FILE_LIMIT=12*1024*1024;
     const validDay=(y,m,d)=>Number.isInteger(y)&&y>=1900&&y<=9999&&Number.isInteger(m)&&m>=0&&m<=11&&Number.isInteger(d)&&d>=1&&d<=new Date(y,m+1,0).getDate();
-    const keySet=()=>[legacyRateKey,...years.flatMap(y=>months.flatMap((_,m)=>Object.values(rules.periodKeys(y,m))))];
+    const budget=window.NufriBudgetRules;
+    const budgetKey=(y,m)=>budget?.KEY+y+'-'+pad(m+1);
+    const keySet=()=>[legacyRateKey,...years.flatMap(y=>months.flatMap((_,m)=>[...Object.values(rules.periodKeys(y,m)),...(budget?[budgetKey(y,m)]:[])]))];
     const readRaw=k=>store.getItem(k);
     // Discover the period from the suffix, then require the exact canonical key.
     function parsePeriodKey(key) {
+      if(budget&&key.startsWith(budget.KEY)){
+        const ym=key.slice(budget.KEY.length),[y,m]=ym.split('-').map(Number);
+        return budget.monthOK(ym)&&validYear(y)?{kind:'budget',y,m:m-1}:null;
+      }
       const suffix=key.match(/-(\d{4})-(\d{1,2})$/);
       if(!suffix)return null;
       const [,year,month]=suffix,y=+year,m=+month;
@@ -201,6 +207,7 @@
       const period=parsePeriodKey(k);
       if(!period)throw new Error('El respaldo contiene una clave no admitida.');
       const {kind,y,m}=period, invalid=()=>{throw new Error('Datos inválidos en '+months[m]+' '+y+'.');};
+      if(kind==='budget'){if(!budget.valid(v,k.slice(budget.KEY.length)))invalid();return period;}
       if(kind==='rate'){if(!rateValid(v))invalid();return period;}
       if(kind==='expenses'){
         if(!Array.isArray(v)||v.length>10000)invalid();
@@ -227,12 +234,13 @@
     }
     function planRestore(backup){
       if(!plain(backup)||backup.format!=='nufri-attendance'||backup.version!==1||!plain(backup.records))throw new Error('El archivo no es un respaldo Nufri compatible.');
-      const changes={},counts={jornada:0,expenses:0,rates:0},periods=new Set();let overwritten=0;
+      const changes={},counts={jornada:0,expenses:0,rates:0,budget:0},periods=new Set();let overwritten=0;
       for(const [k,v] of Object.entries(backup.records)){
         const period=validateBackupRecord(k,v);
         if(period)periods.add(months[period.m]+' '+period.y);
         if(period?.kind==='days')counts.jornada+=Object.keys(v).length;
         else if(period?.kind==='expenses')counts.expenses+=v.length;
+        else if(period?.kind==='budget')counts.budget+=v.length;
         else counts.rates++;
         const raw=readRaw(k),next=JSON.stringify(v);
         if(raw!==next){if(raw!==null)overwritten++;changes[k]=next;}
@@ -266,7 +274,7 @@
           message='Archivo: '+file.name+'\nAño destino: '+year+'\n\n'+plan.details.join('\n')+'\n\n'+(plan.collisions?'Hay '+plan.collisions+' cambios sobre datos existentes. Revisa el periodo antes de continuar.\n':'')+(plan.expenseCollisions?'Los importes indicados de gastos de Excel se cambiarán, incluso si los editaste desde Nufri.\n':'')+'Las jornadas y gastos no incluidos se conservan. ¿Aplicar?';
         }else{
           const payload=JSON.parse(await file.text());assertScope(stamp);plan=planRestore(payload);
-          message='Respaldo: '+file.name+'\n'+plan.periods.size+' meses, '+plan.counts.jornada+' jornadas, '+plan.counts.expenses+' gastos y '+plan.counts.rates+' tarifas.\n'+(plan.overwritten?plan.overwritten+' conjuntos existentes se reemplazarán completos (jornadas, gastos o tarifa de un mismo mes).\n':'')+'Los demás conjuntos no cambian. ¿Restaurar en el espacio actual?';
+          message='Respaldo: '+file.name+'\n'+plan.periods.size+' meses, '+plan.counts.jornada+' jornadas, '+plan.counts.expenses+' gastos, '+plan.counts.rates+' tarifas y '+plan.counts.budget+' pagos presupuestados.\n'+(plan.overwritten?plan.overwritten+' conjuntos existentes se reemplazarán completos (jornadas, gastos, presupuesto o tarifa de un mismo mes).\n':'')+'Los demás conjuntos no cambian. ¿Restaurar en el espacio actual?';
         }
         if(!Object.keys(plan.changes).length){showActionToast('No hay cambios que aplicar.');return;}
         if(!confirm(message))return;

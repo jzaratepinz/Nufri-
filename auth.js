@@ -167,6 +167,9 @@
         key: i => Object.keys(readModel().values)[i] ?? null,
         get length() { return Object.keys(readModel().values).length; },
         scope: () => scopes.generation,
+        account: () => scopes.id,
+        pushTable: () => db?.from('nufri_budget_push'),
+        pushConfig: () => db?.functions?.invoke('budget-reminders',{method:'GET'}),
         apply
       };
       function selectScope(id) {
@@ -186,7 +189,7 @@
       }
       function describeKey(key) {
         const period = key.match(/-(\d{4})-(\d{1,2})$/);
-        const name = key.startsWith('nufri-jornada') ? 'jornadas' : key.startsWith('nufri-expenses') ? 'gastos' : key.includes('avatar') ? 'foto del perfil' : key.includes('-shift-') ? 'preferencias de turnos' : 'tarifa';
+        const name = key.startsWith('nufri-jornada') ? 'jornadas' : key.startsWith('nufri-expenses') ? 'gastos' : key.startsWith('nufri-settings-v1-budget-') ? 'presupuesto' : key.includes('avatar') ? 'foto del perfil' : key.includes('-shift-') ? 'preferencias de turnos' : 'tarifa';
         return name + (period ? ' (' + String(+period[2]+1).padStart(2,'0') + '/' + period[1] + ')' : '');
       }
       function refreshSyncControls() {

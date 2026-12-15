@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="./profile.css?v=3">
   <link rel="stylesheet" href="./modern.css?v=6">
   <link rel="stylesheet" href="./shift-favorites.css?v=6">
+  <link rel="stylesheet" href="./budget.css?v=1">
 </head>
 <body>
   <!-- Cabecera y menú de acciones de datos/perfil. -->
@@ -96,7 +97,7 @@
   <main class="nufri-dashboard">
     <div class="nufri-hero">
       <div class="nufri-hero-copy">
-        <span class="nufri-eyebrow">MI MES DE TRABAJO</span>
+        <div class="budget-shortcut"><span class="nufri-eyebrow">MI MES DE TRABAJO</span><a class="budget-jump" href="#budgetPanel">Presupuesto</a></div>
         <h1 id="monthTitle">Enero 2027</h1>
         <p>Consulta tus horas, ingresos estimados y gastos.</p>
         <div class="nufri-status"><span id="saveStatus" class="status" role="status" aria-live="polite"></span><div id="syncControls" aria-live="polite"><span id="syncStatus"></span><button id="retrySync" type="button" hidden>Reintentar sincronización</button></div></div>
@@ -144,6 +145,27 @@
         </section>
       </aside>
     </div>
+    <section class="panel nufri-budget" id="budgetPanel" aria-labelledby="budgetTitle">
+      <div class="panel-head"><div><h2 id="budgetTitle">Presupuesto y pagos</h2><p id="budgetPeriod"></p></div><button type="button" id="budgetCopy">Copiar mes anterior</button></div>
+      <div class="budget-totals" aria-label="Totales del presupuesto"><div>Presupuestado <strong id="budgetTotal"></strong></div><div>Pagado <strong id="budgetPaid"></strong></div><div>Pendiente de pago <strong id="budgetPending"></strong></div><div>Vencido <strong id="budgetLate"></strong></div></div>
+      <p class="hint">Marcar un pago no crea un gasto ni cambia el disponible de tus jornadas.</p>
+      <form id="budgetForm">
+        <label class="field">Concepto<input id="budgetName" maxlength="80" required placeholder="Ej. Alquiler"></label>
+        <label class="field">Categoría<select id="budgetCategory"><option>Mercado</option><option>Plan celular</option><option>Ocio</option><option>Viajes</option><option>Otros</option></select></label>
+        <label class="field">Importe (€)<input id="budgetAmount" required type="number" inputmode="decimal" min="0.01" max="9999999.99" step="0.01"></label>
+        <label class="field">Vencimiento<input id="budgetDue" required type="date"></label>
+        <div class="budget-actions"><button class="primary" id="budgetSave" type="submit">Añadir pago</button><button id="budgetCancel" type="button" hidden>Cancelar</button></div>
+      </form>
+      <p id="budgetMessage" role="status" aria-live="polite"></p>
+      <label class="field budget-filter">Mostrar<select id="budgetFilter"><option value="all">Todos</option><option value="pending">Pendientes, incluidos vencidos</option><option value="late">Vencidos</option><option value="paid">Pagados</option></select></label>
+      <div id="budgetList"></div>
+      <details id="budgetPush"><summary>Avisos de pago</summary>
+        <p>Dos días antes, según la fecha de España. Las notificaciones no muestran conceptos ni importes.</p>
+        <p id="budgetPushStatus" role="status" aria-live="polite"></p>
+        <div class="budget-actions"><button type="button" id="budgetEnable" hidden>Activar avisos en este dispositivo</button><button type="button" id="budgetDisable" hidden>Desactivar avisos</button><button type="button" id="budgetRefresh">Revisar estado</button></div>
+        <p class="hint">En iPhone, abre Nufri desde el icono de la pantalla de inicio. Puedes usar también el recordatorio de calendario de cada pago.</p>
+      </details>
+    </section>
     <dialog id="dayDialog" class="day-dialog" aria-labelledby="dayDialogTitle"><form id="dayForm"><div class="day-dialog-head"><div><h2 id="dayDialogTitle">Jornada</h2><p id="dayDialogDate"></p></div><button type="button" id="closeDayDialog" class="icon-close" aria-label="Cerrar">×</button></div><label class="field" id="dayPickerLabel" hidden>Día del mes<select id="dayPicker" aria-label="Día del mes"></select></label><div id="shiftFavorites"></div><div class="day-time-fields"><label class="field">Entrada<input id="dayEntry" type="time" step="60"></label><label class="field">Salida<input id="dayExit" type="time" step="60"></label></div><label class="day-overnight"><input id="dayOvernight" type="checkbox"> Termina al día siguiente</label><label class="field">Pausa no remunerada (minutos)<input id="dayLunch" type="number" min="0" max="1439" step="1" inputmode="numeric" placeholder="Ej. 30"><small class="profile-note">Se descuenta del tiempo trabajado. Puedes dejarla vacía si no hubo pausa.</small></label><label class="field">Observaciones<textarea id="dayObservation" maxlength="500" rows="3" placeholder="Añade una nota sobre esta jornada"></textarea></label><div class="day-live"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-13v4l3 2"/></svg><div><b>Horas trabajadas</b><span id="dayHoursPreview" aria-live="polite">Completa entrada y salida.</span></div></div><div id="dayFormMessage" class="profile-message" role="status" aria-live="polite"></div><div class="day-dialog-actions"><button type="button" id="dayRemove" class="expense-delete" hidden>Eliminar día</button><button type="button" id="cancelDayDialog">Cancelar</button><button type="submit" class="primary">Guardar jornada</button></div></form></dialog>
     <details class="legal" aria-labelledby="legalTitle">
       <summary id="legalTitle">Referencias laborales · España</summary>
@@ -165,10 +187,13 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
   <script defer src="./nufri-config.js?v=3"></script>
   <script defer src="./nufri-rules.js?v=2"></script>
-  <script defer src="./auth.js?v=8"></script>
-  <script defer src="./attendance-files.js?v=8"></script>
-  <script defer src="./attendance.js?v=7"></script>
+  <script defer src="./auth.js?v=10"></script>
+  <script defer src="./budget-rules.js?v=1"></script>
+  <script defer src="./attendance-files.js?v=9"></script>
+  <script defer src="./attendance.js?v=10"></script>
   <script defer src="./shift-favorites.js?v=6"></script>
+  <script defer src="./budget.js?v=1"></script>
+  <script defer src="./budget-push.js?v=1"></script>
   <script defer src="./register-worker.js?v=2"></script>
 </body>
 </html>
