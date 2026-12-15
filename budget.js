@@ -4,7 +4,7 @@
   const month=()=> $('yearSelect').value+'-'+String(+$('monthSelect').value+1).padStart(2,'0');
   const euro=new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'});
   const cop=new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0});
-  const money=(n,c)=>c==='COP'?cop.format(n/100)+' COP':euro.format(n/100), today=()=>r.spainDay(), uuid=()=>crypto.randomUUID();
+  const money=(n,c)=>c==='COP'?cop.format(n/100)+' COP':euro.format(n/100), today=()=>r.budgetDay(), uuid=()=>crypto.randomUUID();
   let editing=null, current='', corrupt=false;
   const get=m=>{const raw=store.getItem(r.KEY+m);if(raw===null)return [];const rows=JSON.parse(raw);if(!r.valid(rows,m))throw Error();return rows;};
   const message=t=>{$('budgetMessage').textContent=t;};
@@ -75,7 +75,6 @@
   $('budgetPreset').onchange=()=>{
     const name=$('budgetPreset').value;if(!name)return;
     $('budgetName').value=name;
-    $('budgetCurrency').value='COP';
     $('budgetAmount').focus();
   };
   $('budgetCancel').onclick=()=>{reset();message('');};

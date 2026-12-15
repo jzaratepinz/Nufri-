@@ -10,8 +10,8 @@ const secureEqual=(a:string,b:string)=>{
   const enc=new TextEncoder(),x=enc.encode(a),y=enc.encode(b);
   return x.length===y.length&&timingSafeEqual(x,y);
 };
-const clock=()=>{
-  const parts=Object.fromEntries(new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Madrid",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",hourCycle:"h23"}).formatToParts().map(x=>[x.type,x.value]));
+const clock=(now=new Date())=>{
+  const parts=Object.fromEntries(new Intl.DateTimeFormat("en-GB",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",hourCycle:"h23"}).formatToParts(now).map(x=>[x.type,x.value]));
   return {day:parts.year+"-"+parts.month+"-"+parts.day,hour:Number(parts.hour)};
 };
 function isApple(endpoint:string) {
@@ -30,7 +30,7 @@ Deno.serve(async(req:Request)=>{
   if(secret.length<32||!secureEqual(req.headers.get("x-nufri-cron")||"",secret))return json({error:"unauthorized"},401);
   if(!configured)return json({error:"not-configured"},503);
   const {day,hour}=clock();
-  if(hour!==8)return json({skipped:"outside-madrid-window"});
+  if(hour!==8)return json({skipped:"outside-bogota-window"});
   const base=env("SUPABASE_URL"),token=env("SUPABASE_SERVICE_ROLE_KEY");
   if(!base||!token)return json({error:"config"},503);
   async function request(path:string,method:string,body?:unknown) {

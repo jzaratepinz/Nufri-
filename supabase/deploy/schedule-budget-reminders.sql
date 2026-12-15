@@ -14,7 +14,7 @@ begin
 end $$;
 select cron.schedule(
   'nufri-budget-reminders-v1',
-  '0 6,7 * * *',
+  '0 13 * * *', -- 08:00 in Bogotá (UTC−05)
   $job$
     select net.http_post(
       url := (select decrypted_secret from vault.decrypted_secrets where name='nufri_budget_url' limit 1),
