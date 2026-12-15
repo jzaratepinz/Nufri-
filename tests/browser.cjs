@@ -157,7 +157,7 @@ const server=http.createServer((req,res)=>{
   await offline.context().setOffline(true);
   await offline.reload();await offline.locator('#calendarView button').first().waitFor();
   const entries=await offline.evaluate(async()=>(await (await caches.open('nufri-static-v10')).keys()).map(x=>new URL(x.url).pathname.slice('/Nufri-/'.length)));
-  for(const name of ['index.html','base.css','attendance-files.js','attendance.js','profile.css','modern.css','shift-favorites.js','shift-favorites.css','register-worker.js','budget.js','budget-rules.js','budget-push.js','budget.css'])assert(entries.includes(name),name+' no está en caché');
+  for(const name of ['index.html','base.css','attendance-files.js','attendance.js','profile.css','modern.css','shift-favorites.js','shift-favorites.css','register-worker.js','budget.js','budget-rules.js','budget-push.js','budget-moto.js','budget.css'])assert(entries.includes(name),name+' no está en caché');
   assert(entries.every(name=>!name.startsWith('recovery-')&&!name.endsWith('-password.html')));
   console.log('Offline reload: static shell opens and recovery pages are not cached.');
   await offline.close();

@@ -37,7 +37,7 @@ as $$
     and m.storage_key='nufri-settings-v1-budget-'||to_char(p_date+2,'YYYY-MM')
   where (p_after is null or s.user_id>p_after)
     and exists (select 1 from jsonb_array_elements(case when jsonb_typeof(m.payload)='array' then m.payload else '[]'::jsonb end) item
-      where item->>'due'=to_char(p_date+2,'YYYY-MM-DD') and item->'paidOn'='null'::jsonb)
+      where item->>'due'=to_char(p_date+2,'YYYY-MM-DD') and item->'paidOn'='null'::jsonb and item->'paidLegacy' is distinct from 'true'::jsonb)
     and not exists(select 1 from public.nufri_budget_push_runs r where r.user_id=s.user_id and r.run_date=p_date)
   order by s.user_id limit 100;
 $$;
@@ -53,7 +53,7 @@ as $$
       on m.user_id=s.user_id and m.storage_key='nufri-settings-v1-budget-'||to_char(p_date+2,'YYYY-MM')
     where s.user_id=p_user and s.subscription->>'endpoint'=p_endpoint
       and exists (select 1 from jsonb_array_elements(case when jsonb_typeof(m.payload)='array' then m.payload else '[]'::jsonb end) item
-        where item->>'due'=to_char(p_date+2,'YYYY-MM-DD') and item->'paidOn'='null'::jsonb)
+        where item->>'due'=to_char(p_date+2,'YYYY-MM-DD') and item->'paidOn'='null'::jsonb and item->'paidLegacy' is distinct from 'true'::jsonb)
     on conflict do nothing returning 1
   ) select exists(select 1 from claim);
 $$;

@@ -3,12 +3,13 @@
   const $=id=>document.getElementById(id), r=window.NufriBudgetRules, store=window.NufriStore;
   const month=()=> $('yearSelect').value+'-'+String(+$('monthSelect').value+1).padStart(2,'0');
   const euro=new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'});
-  const money=n=>euro.format(n/100), today=()=>r.spainDay(), uuid=()=>crypto.randomUUID();
+  const cop=new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0});
+  const money=(n,c)=>c==='COP'?cop.format(n/100)+' COP':euro.format(n/100), today=()=>r.spainDay(), uuid=()=>crypto.randomUUID();
   let editing=null, current='', corrupt=false;
   const get=m=>{const raw=store.getItem(r.KEY+m);if(raw===null)return [];const rows=JSON.parse(raw);if(!r.valid(rows,m))throw Error();return rows;};
   const message=t=>{$('budgetMessage').textContent=t;};
   function reset(){
-    editing=null;$('budgetForm').reset();$('budgetSave').textContent='Añadir pago';$('budgetCancel').hidden=true;
+    editing=null;$('budgetForm').reset();$('budgetDue').required=true;$('budgetSave').textContent='Añadir pago';$('budgetCancel').hidden=true;
   }
   function save(rows,text){
     if(!r.valid(rows,month()))return message('Revisa los datos. Se admiten hasta 150 pagos por mes.');
@@ -33,27 +34,28 @@
     $('budgetDue').min=m+'-01';$('budgetDue').max=r.addDays(r.addDays(m+'-28',4).slice(0,7)+'-01',-1);
     let rows;try{rows=get(m);corrupt=false;}catch{rows=[];corrupt=true;}
     $('budgetSave').disabled=corrupt;$('budgetCopy').disabled=corrupt||rows.length>0;
-    const t=today(), total=r.summarize(rows,t);
-    for(const [key,amount] of Object.entries(total))$('budget'+key[0].toUpperCase()+key.slice(1)).textContent=corrupt?'—':money(amount);
+    const t=today(), euros=rows.filter(x=>x.currency!=='COP'), pesos=rows.filter(x=>x.currency==='COP');
+    const total=r.summarize(euros,t), other=r.summarize(pesos,t);
+    for(const [key,amount] of Object.entries(total))$('budget'+key[0].toUpperCase()+key.slice(1)).textContent=corrupt?'—':[euros.length||!pesos.length?money(amount):'',pesos.length?money(other[key],'COP'):''].filter(Boolean).join(' · ');
     const host=$('budgetList');host.replaceChildren();
     if(corrupt){host.append(node('p','No se pudo leer el presupuesto. No se reemplazaron tus datos.'));return;}
-    const filter=$('budgetFilter').value, visible=rows.filter(x=>{const s=r.status(x,t);return filter==='all'||filter===s||(filter==='pending'&&s==='late');}).sort((a,b)=>a.due.localeCompare(b.due));
+    const filter=$('budgetFilter').value, visible=rows.filter(x=>{const s=r.status(x,t);return filter==='all'||filter===s||(filter==='pending'&&s==='late');}).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));
     if(!visible.length)host.append(node('p',rows.length?'No hay pagos con ese estado.':'Todavía no hay pagos en este mes.'));
     for(const x of visible){
       const s=r.status(x,t), item=node('article',''), info=node('div',''), actions=node('div','');
       item.className='budget-entry';item.dataset.state=s;actions.className='budget-actions';
-      const detail=(s==='paid'?'Pagado el '+x.paidOn:s==='late'?'Vencido':'Pendiente de pago');
-      info.append(node('strong',x.name+' · '+money(x.cents)),node('small',x.category+' · Vence '+x.due+' · '+detail));
+      const detail=(s==='paid'?x.paidOn?'Pagado el '+x.paidOn:'Pagado · fecha no registrada':s==='late'?'Vencido':'Pendiente de pago');
+      info.append(node('strong',x.name+' · '+money(x.cents,x.currency)),node('small',x.category+' · '+(x.due?'Vence '+x.due:'Sin fecha programada')+' · '+detail+(x.covered&&s!=='paid'?' · Pendiente '+money(x.cents-x.covered,x.currency):'')));
       const mutate=(fn,text)=>{try{const latest=get(m);if(month()===m&&latest.some(y=>y.id===x.id))save(fn(latest),text);}catch{message('No se pudo leer el pago.');}};
       actions.append(button(s==='paid'?'Volver a pendiente':'Marcar pagado',()=>{
-        if(s!=='paid'&&x.due.slice(0,7)>today().slice(0,7))return message('El pago pertenece a un mes futuro.');
-        mutate(list=>list.map(y=>y.id===x.id?{...y,paidOn:y.paidOn?null:today()}:y),'Estado de pago actualizado.');
+        if(s!=='paid'&&x.due&&x.due.slice(0,7)>today().slice(0,7))return message('El pago pertenece a un mes futuro.');
+        mutate(list=>list.map(y=>y.id===x.id?{...y,paidOn:(y.paidOn||y.paidLegacy)?null:today(),paidLegacy:false,covered:(y.paidOn||y.paidLegacy)?0:y.covered}:y),'Estado de pago actualizado.');
       }),button('Editar',()=>{
         editing={id:x.id,scope:store.scope(),month:m,record:JSON.stringify(x)};
-        $('budgetName').value=x.name;$('budgetCategory').value=x.category;$('budgetAmount').value=(x.cents/100).toFixed(2);$('budgetDue').value=x.due;
+        $('budgetName').value=x.name;if(!Array.from($('budgetCategory').options).some(o=>o.value===x.category))$('budgetCategory').add(new Option(x.category,x.category));$('budgetCategory').value=x.category;$('budgetCurrency').value=x.currency||'EUR';$('budgetAmount').value=(x.cents/100).toFixed(x.currency==='COP'?0:2);$('budgetDue').required=!x.fromMoto;$('budgetDue').value=x.due||'';
         $('budgetSave').textContent='Guardar cambios';$('budgetCancel').hidden=false;$('budgetName').focus();
       }),button('Eliminar',()=>{if(confirm('¿Quitar este pago del presupuesto? No se borrarán gastos ni jornadas.'))mutate(list=>list.filter(y=>y.id!==x.id),'Pago eliminado.');}));
-      if(s!=='paid')actions.append(button('Añadir al calendario',()=>calendar(x)));
+      if(s!=='paid'&&x.due)actions.append(button('Añadir al calendario',()=>calendar(x)));
       item.append(info,actions);host.append(item);
     }
   }
@@ -62,10 +64,15 @@
     try{
       const m=month(),rows=get(m), old=editing?rows.find(x=>x.id===editing.id):null;
       if(editing&&(!old||editing.scope!==store.scope()||editing.month!==m||editing.record!==JSON.stringify(old)))return message('Cambió el pago o la sesión. Cancela y abre el pago de nuevo.');
-      const x={id:old?.id??uuid(),name:$('budgetName').value.trim(),category:$('budgetCategory').value,cents:r.cents($('budgetAmount').value),due:$('budgetDue').value,paidOn:old?.paidOn??null};
+      const c=$('budgetCurrency').value, amount=Number($('budgetAmount').value);
+      if(c==='COP'&&!Number.isSafeInteger(amount))return message('Los pesos colombianos se registran sin decimales.');
+      const units=c==='COP'&&amount>0&&amount<=9999999999?amount*100:r.cents($('budgetAmount').value);
+      if(units<=0&&(!old?.fromMoto||units!==0))return message('Escribe un importe válido.');
+      const x={...old,id:old?.id??uuid(),name:$('budgetName').value.trim(),category:$('budgetCategory').value,currency:c,cents:units,covered:old?.currency===c?Math.min(old.covered||0,units):0,due:$('budgetDue').value||null,paidOn:old?.paidOn??null};
       save(old?rows.map(y=>y.id===x.id?x:y):[...rows,x],old?'Pago actualizado.':'Pago añadido.');
     }catch{message('No se pudo guardar el pago.');}
   });
+  window.addEventListener('nufri:budget-import',render);
   $('budgetCancel').onclick=()=>{reset();message('');};
   $('budgetCopy').onclick=()=>{try{
     const m=month(),previous=r.addDays(m+'-01',-1).slice(0,7), rows=get(previous);

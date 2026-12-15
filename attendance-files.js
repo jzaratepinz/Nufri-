@@ -54,7 +54,8 @@
     const validDay=(y,m,d)=>Number.isInteger(y)&&y>=1900&&y<=9999&&Number.isInteger(m)&&m>=0&&m<=11&&Number.isInteger(d)&&d>=1&&d<=new Date(y,m+1,0).getDate();
     const budget=window.NufriBudgetRules;
     const budgetKey=(y,m)=>budget?.KEY+y+'-'+pad(m+1);
-    const keySet=()=>[legacyRateKey,...years.flatMap(y=>months.flatMap((_,m)=>[...Object.values(rules.periodKeys(y,m)),...(budget?[budgetKey(y,m)]:[])]))];
+    const motoArchive='nufri-settings-v1-moto-budget-source';
+    const keySet=()=>[legacyRateKey,...(window.NufriMotoBudget?[motoArchive]:[]),...years.flatMap(y=>months.flatMap((_,m)=>[...Object.values(rules.periodKeys(y,m)),...(budget?[budgetKey(y,m)]:[])]))];
     const readRaw=k=>store.getItem(k);
     // Discover the period from the suffix, then require the exact canonical key.
     function parsePeriodKey(key) {
@@ -203,6 +204,7 @@
       return{changes,details,collisions,expenseCollisions};
     }
     function validateBackupRecord(k,v){
+      if(window.NufriMotoBudget&&k===motoArchive){const safe=window.NufriMotoBudget.extract(v);if(JSON.stringify(safe)!==JSON.stringify(v))throw new Error('El historial de presupuesto importado no es válido.');return {kind:'motoArchive'};}
       if(k===legacyRateKey){if(!rateValid(v))throw new Error('Tarifa anterior no válida.');return null;}
       const period=parsePeriodKey(k);
       if(!period)throw new Error('El respaldo contiene una clave no admitida.');
@@ -237,11 +239,11 @@
       const changes={},counts={jornada:0,expenses:0,rates:0,budget:0},periods=new Set();let overwritten=0;
       for(const [k,v] of Object.entries(backup.records)){
         const period=validateBackupRecord(k,v);
-        if(period)periods.add(months[period.m]+' '+period.y);
+        if(period&&period.kind!=='motoArchive')periods.add(months[period.m]+' '+period.y);
         if(period?.kind==='days')counts.jornada+=Object.keys(v).length;
         else if(period?.kind==='expenses')counts.expenses+=v.length;
         else if(period?.kind==='budget')counts.budget+=v.length;
-        else counts.rates++;
+        else if(period?.kind!=='motoArchive')counts.rates++;
         const raw=readRaw(k),next=JSON.stringify(v);
         if(raw!==next){if(raw!==null)overwritten++;changes[k]=next;}
       }

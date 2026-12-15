@@ -1,7 +1,7 @@
 /* Cached static shell only; no Supabase, authentication pages or user files. */
 const cacheName = "nufri-static-v10";
 const root = new URL("./", self.location.href);
-const files = ["index.html", "base.css?v=7", "redesign.css?v=2", "profile.css?v=3", "attendance-files.js?v=9", "attendance.js?v=10", "modern.css?v=6", "auth.js?v=10", "shift-favorites.js?v=6", "shift-favorites.css?v=6", "nufri-config.js?v=3", "nufri-rules.js?v=2", "manifest.webmanifest", "nufri-icon.svg", "register-worker.js?v=2", "budget-rules.js?v=1", "budget.js?v=1", "budget-push.js?v=1", "budget.css?v=1"];
+const files = ["index.html", "base.css?v=7", "redesign.css?v=2", "profile.css?v=3", "attendance-files.js?v=10", "attendance.js?v=10", "modern.css?v=6", "auth.js?v=10", "shift-favorites.js?v=6", "shift-favorites.css?v=6", "nufri-config.js?v=3", "nufri-rules.js?v=2", "manifest.webmanifest", "nufri-icon.svg", "register-worker.js?v=2", "budget-rules.js?v=2", "budget.js?v=2", "budget-push.js?v=1", "budget-moto.js?v=1", "budget.css?v=1"];
 const assets = new Set(files.slice(1).map(file => new URL(file,root).href));
 self.addEventListener("install",event=>{
   event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(files.map(file=>new URL(file,root).href))).then(()=>self.skipWaiting()));
