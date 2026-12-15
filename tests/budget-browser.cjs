@@ -21,12 +21,16 @@ const server=http.createServer((req,res)=>{
   await page.goto(origin+'/Nufri-/');
   await page.locator('#yearSelect').selectOption('2027');await page.locator('#monthSelect').selectOption('0');
   assert.match(await page.locator('#budgetList').textContent(),/Todavía no hay pagos/);
-  await page.locator('#budgetPreset').selectOption('BBVA 1');
-  assert.equal(await page.locator('#budgetName').inputValue(),'BBVA 1');
-  assert.equal(await page.locator('#budgetCurrency').inputValue(),'COP');
-  assert.equal(await page.locator('#budgetAmount').inputValue(),'');
-  assert.equal(await page.locator('#budgetDue').inputValue(),'');
-  assert.equal(await page.locator('.budget-entry').count(),0);
+  const presets=["BBVA 1","BBVA 2","Tarjeta Nu","Pago Bogotá","Arriendo","Administración","Agua","Luz","Gas","Plan de internet","Plan celular","Seguros","Suscripciones"];
+  assert.deepEqual(await page.locator('#budgetPreset optgroup option').allTextContents(),presets);
+  for(const name of presets){
+   await page.locator('#budgetPreset').selectOption(name);
+   assert.equal(await page.locator('#budgetName').inputValue(),name);
+   assert.equal(await page.locator('#budgetCurrency').inputValue(),'COP');
+   assert.equal(await page.locator('#budgetAmount').inputValue(),'');
+   assert.equal(await page.locator('#budgetDue').inputValue(),'');
+   assert.equal(await page.locator('.budget-entry').count(),0);
+  }
   await page.locator('#budgetCurrency').selectOption('EUR');
   await page.locator('#budgetName').fill('Alquiler QA');
   await page.locator('#budgetAmount').fill('100.50');await page.locator('#budgetDue').fill('2027-01-31');
